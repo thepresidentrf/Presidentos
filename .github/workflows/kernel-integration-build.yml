@@ -1,4 +1,5 @@
 name: PRESIDENTOS Tarkin kernel integration and build
+# Isolated CI only: artifacts are build outputs, not firmware or a boot guarantee.
 
 on:
   push:
