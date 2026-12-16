@@ -6,10 +6,11 @@ PRESIDENTOS uses the Linux kernel, but the target is not a generic ARM64 compute
 
 - The Tarkin v2 device-tree series describes ASUS CM1405/CM1406 on MT8189 Skywalker and is based on `linux-next next-20261210`.
 - The Tarkin series depends on the Genio 520/720-EVK v4 MT8189 base series and its prerequisites.
-- The initial Tarkin board series covers a limited set of board devices. It explicitly leaves display, GPU, audio, USB, UFS and PCIe out pending SoC-side support.
+- The Genio v4 cover letter explicitly lists the MT8189 USB v3 series as a prerequisite, along with pinmux, timer, UART, XS-PHY and XHCI ports-binding work.
+- The initial Tarkin board series covers a limited set of board devices. It leaves display, GPU, audio, USB, UFS and PCIe out pending SoC-side support.
 - Genio EVK support is not proof of Chromebook peripheral wiring or compatibility.
 
-See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md), [candidate source manifest](SOURCES.md), [Tarkin board baseline](TARKIN-BOARD-BASELINE.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
+See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md), [candidate source manifest](SOURCES.md), [patch queue and dependency order](PATCH-QUEUE.md), [integration status](INTEGRATION-STATUS.md), [Tarkin board baseline](TARKIN-BOARD-BASELINE.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
 
 ## Required source-tree checks
 
