@@ -129,6 +129,34 @@ class RootfsValidatorTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("does not target LightDM", result.stderr)
 
+    def test_rejects_first_config_without_terminal_input(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            service = root / "etc/systemd/system/presidentos-first-config.service"
+            service.write_text(
+                "[Unit]\\nBefore=getty@tty1.service\\n[Service]\\n"
+                "Type=oneshot\\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\\n"
+                "StandardInput=null\\nTTYPath=/dev/tty1\\n",
+                encoding="utf-8",
+            )
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must read from a terminal", result.stderr)
+
+    def test_rejects_first_config_after_getty(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            service = root / "etc/systemd/system/presidentos-first-config.service"
+            service.write_text(
+                "[Unit]\\nAfter=getty@tty1.service\\n[Service]\\n"
+                "Type=oneshot\\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\\n"
+                "StandardInput=tty\\nTTYPath=/dev/tty1\\n",
+                encoding="utf-8",
+            )
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("must run before the tty1 login prompt", result.stderr)
+
     def test_rejects_nonempty_machine_id(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = self.make_rootfs(Path(temporary))
