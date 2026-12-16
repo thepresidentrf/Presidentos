@@ -134,9 +134,9 @@ class RootfsValidatorTests(unittest.TestCase):
             root = self.make_rootfs(Path(temporary))
             service = root / "etc/systemd/system/presidentos-first-config.service"
             service.write_text(
-                "[Unit]\\nBefore=getty@tty1.service\\n[Service]\\n"
-                "Type=oneshot\\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\\n"
-                "StandardInput=null\\nTTYPath=/dev/tty1\\n",
+                "[Unit]\nBefore=getty@tty1.service\n[Service]\n"
+                "Type=oneshot\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\n"
+                "StandardInput=null\nTTYPath=/dev/tty1\n",
                 encoding="utf-8",
             )
             result = self.run_validator(root)
@@ -148,9 +148,9 @@ class RootfsValidatorTests(unittest.TestCase):
             root = self.make_rootfs(Path(temporary))
             service = root / "etc/systemd/system/presidentos-first-config.service"
             service.write_text(
-                "[Unit]\\nAfter=getty@tty1.service\\n[Service]\\n"
-                "Type=oneshot\\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\\n"
-                "StandardInput=tty\\nTTYPath=/dev/tty1\\n",
+                "[Unit]\nAfter=getty@tty1.service\n[Service]\n"
+                "Type=oneshot\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\n"
+                "StandardInput=tty\nTTYPath=/dev/tty1\n",
                 encoding="utf-8",
             )
             result = self.run_validator(root)
