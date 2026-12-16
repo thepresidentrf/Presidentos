@@ -12,7 +12,8 @@
 | Tarkin / Skywalker board support | v2 series, posted 2026-12-11; submitted for review |
 | Genio 520/720 MT8189 work | v4 series, posted against the same linux-next snapshot; submitted for review |
 | Stable kernel tag selected for PRESIDENTOS | **Not selected** |
-| Exact source commit pinned | `0caf783ff13f7742f816097f9beab830026a5983` (`next-20261210`) |\n| Annotated tag object | `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74` |
+| Exact source commit pinned | `0caf783ff13f7742f816097f9beab830026a5983` (`next-20261210`) |
+| Annotated tag object | `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74` |
 | Complete Chromebook boot support established | **No** |
 
 ## Pinned baseline
