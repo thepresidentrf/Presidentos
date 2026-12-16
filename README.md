@@ -2,13 +2,13 @@
 
 PRESIDENTOS is an experimental operating-system project whose first non-negotiable target is the ASUS Tarkin Chromebook (Google Skywalker / MediaTek MT8189).
 
-> **Status:** early design and platform research. No bootable image or working hardware support is claimed yet.
+> **Status:** early implementation. The Debian ARM64 root-filesystem builder and local first-boot setup are in the repository. No complete Chromebook boot image or working hardware support is claimed yet.
 
 ## Non-negotiable goals
 
 - PRESIDENTOS must be engineered for the target Chromebook hardware; generic ARM64 compatibility is not enough.
 - All source code, documentation, decisions, and build definitions live in this GitHub repository.
-- Keep `main` stable and develop on dedicated branches.
+- Keep `main` untouched during this rebuild; implementation work stays on `dev/rebuild-from-zero`.
 
 ## Initial platform decisions
 
@@ -18,6 +18,17 @@ PRESIDENTOS is an experimental operating-system project whose first non-negotiab
 - **Boot:** Chromebook-specific integration. Do not assume a generic PC/UEFI boot path or a stock Debian image will boot on Tarkin.
 
 Debian is the userspace and package foundation; it is not a claim that Debian's stock kernel or installer supports this Chromebook out of the box.
+
+## Implemented foundation
+
+- `scripts/build-rootfs.sh` creates a minimal Debian ARM64 root filesystem using mmdebstrap.
+- `system/first-config/` contains the first-boot systemd service and local setup program.
+- First Config collects language, time zone, keyboard layout, hostname and a local user account.
+- The password is entered locally and passed to `chpasswd`; it is not written to project files or sent to a remote server.
+- `tests/` contains automated validation tests.
+- GitHub Actions checks shell syntax, Python syntax, project files and unit tests. A manual workflow-dispatch build is defined for the ARM64 root filesystem.
+
+See [the build guide](docs/BUILDING.md) for requirements and limitations.
 
 ## Hardware validation
 
@@ -37,38 +48,24 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 ## Repository layout
 
 - `docs/` — architecture, decisions, platform research, and build documentation.
-- [Device baseline](docs/platform/DEVICE-BASELINE.md) — reported CM1406 platform details and missing hardware identifiers.
-- [Tarkin platform research](docs/platform/TARKIN.md) — board identity and hardware acceptance matrix.
-- [MT8189 upstream tracker](docs/platform/MT8189-UPSTREAM.md) — kernel patch dependencies and support status.
-- `boot/` — boot-chain integration and platform configuration.
-- `kernel/` — kernel configuration and integration.
-- `core/` — core services and shared interfaces.
-- `drivers/` — PRESIDENTOS-owned driver integration.
-- `first-config/` — first-boot locale, account, hostname, and network setup.
-- `desktop/` — graphical session and user interface.
-- `network/` — network configuration and services.
-- `installer/` — installation and image assembly tooling.
-- `tests/` — automated tests and validation.
 - `scripts/` — safe development and build helpers.
-
-Directories will be added as their first tracked files are implemented.
-
-## Development workflow
-
-Use feature branches and pull requests. Keep `main` stable. Never commit credentials, private keys, personal data, build outputs, firmware images, or local machine configuration.
+- `system/first-config/` — first-boot locale, account, hostname, and network setup.
+- `tests/` — automated tests and validation.
+- `kernel/`, `boot/`, `desktop/`, `network/`, and `installer/` — future subsystem directories, to be added with their first implementation files.
 
 ## Current milestone
 
-**M0 — Repository foundation / M1 — Platform research**
+**M2 — First userspace implementation**
 
-- [x] Create a clean development branch.
-- [x] Record Linux as the kernel choice.
-- [x] Record Debian ARM64 as the userspace foundation.
-- [x] Document Chromebook-first architecture and hardware acceptance criteria.
-- [ ] Complete the Tarkin/Skywalker hardware and boot-chain research.
-- [ ] Establish a reproducible, non-destructive development environment.
-- [x] Add an initial read-only repository foundation check in GitHub Actions.
-- [ ] Add subsystem-specific build and test automation as code is introduced.
+- [x] Establish the clean development branch and project architecture.
+- [x] Record Linux as the kernel choice and Debian ARM64 as the userspace foundation.
+- [x] Add the ARM64 root-filesystem build script.
+- [x] Add local first-boot account and locale configuration.
+- [x] Add Python and shell validation in GitHub Actions.
+- [ ] Run and verify the ARM64 root-filesystem build artifact.
+- [ ] Pin the exact MT8189/Tarkin kernel source and patch dependencies.
+- [ ] Implement Chromebook-specific kernel/DTB packaging after boot requirements are verified.
+- [ ] Validate essential peripherals on the actual Chromebook.
 
 ## Disclaimer
 
