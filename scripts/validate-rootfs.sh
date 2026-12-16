@@ -41,4 +41,13 @@ if [[ -s "$ROOTFS_DIR/etc/machine-id" ]]; then
   fail "machine-id must be empty in a distributable root filesystem"
 fi
 
+if [[ -x "$ROOTFS_DIR/usr/bin/startxfce4" ]]; then
+  check_file usr/bin/startxfce4
+  check_file usr/sbin/lightdm
+  check_file etc/xdg/autostart/presidentos-wallpaper.desktop
+  check_file usr/lib/presidentos/apply-wallpaper.sh
+  [[ -L "$ROOTFS_DIR/etc/systemd/system/display-manager.service" ]] || fail "XFCE profile has no enabled display manager"
+  echo "OK: optional XFCE profile is internally present"
+fi
+
 echo "Root filesystem structural validation passed."
