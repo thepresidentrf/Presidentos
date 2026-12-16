@@ -64,6 +64,10 @@ install -D -m 0644 "$ROOT_DIR/system/wallpaper/presidentos-wallpaper.conf" \
   "$ROOTFS_DIR/etc/presidentos/wallpaper.conf"
 install -D -m 0644 "$ROOT_DIR/system/wallpaper/README.md" \
   "$ROOTFS_DIR/usr/share/doc/presidentos/wallpaper-attribution.md"
+install -D -m 0755 "$ROOT_DIR/system/desktop/apply-wallpaper.sh" \
+  "$ROOTFS_DIR/usr/lib/presidentos/apply-wallpaper.sh"
+install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-wallpaper.desktop" \
+  "$ROOTFS_DIR/etc/xdg/autostart/presidentos-wallpaper.desktop"
 
 mkdir -p "$ROOTFS_DIR/etc/presidentos"
 printf '%s\n' "PRESIDENTOS" > "$ROOTFS_DIR/etc/hostname"
