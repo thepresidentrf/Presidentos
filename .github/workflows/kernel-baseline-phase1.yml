@@ -1,6 +1,12 @@
 name: PRESIDENTOS kernel baseline - Phase 1
 
 on:
+  push:
+    branches:
+      - dev/rebuild-from-zero
+    paths:
+      - "scripts/prepare-kernel-baseline.sh"
+      - ".github/workflows/kernel-baseline-phase1.yml"
   workflow_dispatch:
 
 permissions:
