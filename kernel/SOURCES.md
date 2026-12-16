@@ -8,12 +8,16 @@
 
 | Item | Recorded value |
 |---|---|
-| Integration base named by the public series | `linux-next` snapshot `next-20261210` |
+| Integration base named by the public series | `linux-next` tag `next-20261210` |
 | Tarkin / Skywalker board support | v2 series, posted 2026-12-11; submitted for review |
 | Genio 520/720 MT8189 work | v4 series, posted against the same linux-next snapshot; submitted for review |
 | Stable kernel tag selected for PRESIDENTOS | **Not selected** |
-| Exact source commit pinned | **No** |
+| Exact source commit pinned | `0caf783ff13f7742f816097f9beab830026a5983` (`next-20261210`) |
 | Complete Chromebook boot support established | **No** |
+
+## Pinned baseline
+
+The tag `next-20261210` resolves to commit `0caf783ff13f7742f816097f9beab830026a5983`. This is the reproducible integration baseline named by the submitted Genio v4 and Tarkin v2 series; it is **not** a claim that those series are already merged into that commit. The baseline is recorded for later source acquisition and patch review. Any patch import must record its exact message-id, revision, prerequisites, and content hash before application.
 
 ## Public series to track
 
@@ -25,7 +29,7 @@
 
 ## Integration gates
 
-1. Re-check the latest revision and review state of every series.
+1. Re-check the latest revision and review state of every series against the pinned baseline.
 2. Identify all prerequisite bindings, drivers and PHY series.
 3. Confirm that the Tarkin board description matches the target Chromebook SKU and board revision.
 4. Compare the Chromebook's actual storage, Wi-Fi, Bluetooth, audio and display components with the submitted board description.
