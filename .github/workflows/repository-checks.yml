@@ -24,9 +24,9 @@ jobs:
       - name: Validate foundation files
         run: bash scripts/check-foundation.sh
       - name: Check shell syntax
-        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh scripts/collect-device-baseline.sh system/desktop/apply-wallpaper.sh
+        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh scripts/collect-device-baseline.sh scripts/presidentos-healthcheck.sh system/desktop/apply-wallpaper.sh
       - name: Check Python syntax
-        run: python3 -m py_compile system/first-config/first_config.py tests/test_first_config.py tests/test_kernel_audit.py tests/test_validate_rootfs.py tests/test_wallpaper.py
+        run: python3 -m py_compile system/first-config/first_config.py tests/test_first_config.py tests/test_kernel_audit.py tests/test_validate_rootfs.py tests/test_wallpaper.py tests/test_healthcheck.py
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 

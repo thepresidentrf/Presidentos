@@ -2,7 +2,7 @@
 
 PRESIDENTOS is an experimental operating-system project whose first non-negotiable target is the ASUS Tarkin Chromebook (Google Skywalker / MediaTek MT8189).
 
-> **Status:** early implementation. The Debian ARM64 root-filesystem builder and local first-boot setup are in the repository. No complete Chromebook boot image or working hardware support is claimed yet.
+> **Status:** early implementation. The Debian ARM64 root-filesystem builder, local first-boot setup, desktop profile and read-only diagnostics are in the repository. No complete Chromebook boot image or working hardware support is claimed yet.
 
 ## Non-negotiable goals
 
@@ -21,14 +21,19 @@ Debian is the userspace and package foundation; it is not a claim that Debian's 
 
 ## Implemented foundation
 
-- `scripts/build-rootfs.sh` creates a minimal Debian ARM64 root filesystem using mmdebstrap.
+- `scripts/build-rootfs.sh` creates a minimal Debian ARM64 root filesystem using mmdebstrap and supports an optional XFCE profile.
 - `system/first-config/` contains the first-boot systemd service and local setup program.
-- `system/identity/` defines PRESIDENTOS release metadata and the console banner.
-- `scripts/validate-rootfs.sh` performs read-only structural checks on a generated root filesystem.\n- `system/wallpaper/` defines the default Élysée wallpaper and its source attribution.\n- `scripts/audit-kernel-tree.sh` checks whether a Linux source tree contains the expected MT8189/Tarkin device-tree files.
 - First Config collects language, time zone, keyboard layout, hostname and a local user account.
-- The password is entered locally and passed to `chpasswd`; it is not written to project files or sent to a remote server.
+- Password policy is enforced before account creation; credentials are passed directly to `chpasswd` and are not written to project files or sent to a remote server.
+- `system/identity/` defines PRESIDENTOS release metadata and the console banner.
+- `system/wallpaper/` defines the default Élysée wallpaper and its source attribution.
+- `scripts/validate-rootfs.sh` performs read-only structural checks on a generated root filesystem.
+- `scripts/audit-kernel-tree.sh` checks whether a Linux source tree contains expected MT8189/Tarkin device-tree files.
+- `scripts/collect-device-baseline.sh` collects a privacy-conscious, read-only hardware inventory.
+- `scripts/presidentos-healthcheck.sh` provides a read-only system diagnostic without reporting serial numbers or MAC addresses.
+- `kernel/SOURCES.md` tracks candidate upstream MT8189/Tarkin work and integration gates.
 - `tests/` contains automated validation tests.
-- GitHub Actions checks shell syntax, Python syntax, project files and unit tests. A manual workflow-dispatch build is defined for the ARM64 root filesystem.
+- GitHub Actions checks shell syntax, Python syntax, project files and unit tests, then builds minimal and XFCE Debian ARM64 rootfs artifacts on the development branch.
 
 See [the build guide](docs/BUILDING.md) for requirements and limitations.
 
@@ -50,10 +55,10 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 ## Repository layout
 
 - `docs/` — architecture, decisions, platform research, and build documentation.
-- `scripts/` — safe development and build helpers.
+- `scripts/` — safe development, diagnostics and build helpers.
 - `system/first-config/` — first-boot locale, account, hostname, and network setup.
 - `tests/` — automated tests and validation.
-- `kernel/`, `boot/`, `desktop/`, `network/`, and `installer/` — future subsystem directories, to be added with their first implementation files.
+- `kernel/` — kernel source research and integration records.
 
 ## Current milestone
 
@@ -61,11 +66,12 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 
 - [x] Establish the clean development branch and project architecture.
 - [x] Record Linux as the kernel choice and Debian ARM64 as the userspace foundation.
-- [x] Add the ARM64 root-filesystem build script.
+- [x] Add the ARM64 root-filesystem build script and minimal/XFCE profiles.
 - [x] Add local first-boot account and locale configuration.
+- [x] Add password validation and rollback for failed account setup.
 - [x] Add Python and shell validation in GitHub Actions.
-- [ ] Run and verify the ARM64 root-filesystem build artifact.
-- [x] Add a read-only structural validator for the generated root filesystem.
+- [x] Add read-only rootfs and device diagnostic helpers.
+- [ ] Run and verify the current ARM64 root-filesystem build artifacts.
 - [ ] Pin the exact MT8189/Tarkin kernel source and patch dependencies.
 - [ ] Implement Chromebook-specific kernel/DTB packaging after boot requirements are verified.
 - [ ] Validate essential peripherals on the actual Chromebook.

@@ -16,7 +16,9 @@ required_files=(
   "scripts/validate-rootfs.sh"
   "scripts/audit-kernel-tree.sh"
   "scripts/collect-device-baseline.sh"
+  "scripts/presidentos-healthcheck.sh"
   "kernel/README.md"
+  "kernel/SOURCES.md"
   "docs/platform/KERNEL-BASELINE.md"
   "docs/DESKTOP-PLAN.md"
   "system/desktop/README.md"
@@ -33,15 +35,16 @@ required_files=(
   "tests/test_kernel_audit.py"
   "tests/test_wallpaper.py"
   "tests/test_first_config.py"
+  "tests/test_healthcheck.py"
 )
 
 missing=0
 for file in "${required_files[@]}"; do
   if [[ ! -s "$file" ]]; then
-    printf "MISSING OR EMPTY: %s\\n" "$file"
+    printf "MISSING OR EMPTY: %s\n" "$file"
     missing=1
   else
-    printf "OK: %s\\n" "$file"
+    printf "OK: %s\n" "$file"
   fi
 done
 
@@ -49,4 +52,4 @@ if [[ "$missing" -ne 0 ]]; then
   exit 1
 fi
 
-printf "\\nRepository foundation checks passed.\\n"
+printf "\nRepository foundation checks passed.\n"

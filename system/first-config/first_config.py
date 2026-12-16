@@ -46,7 +46,7 @@ def valid_hostname(value: str) -> bool:
 
 
 def valid_password(value: str) -> bool:
-    """Reject line separators so a password cannot add extra chpasswd records."""
+    """Reject short passwords and line separators unsafe for chpasswd input."""
     return len(value) >= 10 and not any(char in value for char in ("\n", "\r", "\0"))
 
 
@@ -101,10 +101,10 @@ def create_user() -> None:
     while True:
         password = getpass.getpass("Password (not displayed): ")
         confirmation = getpass.getpass("Confirm password: ")
-        if len(password) < 10:
-            print("Use at least 10 characters.\n")
-        elif password != confirmation:
+        if password != confirmation:
             print("Passwords do not match.\n")
+        elif not valid_password(password):
+            print("Use at least 10 characters and avoid line breaks.\n")
         else:
             break
 
