@@ -10,3 +10,5 @@ lightdm
 lightdm-gtk-greeter
 network-manager-gnome
 fonts-dejavu
+greybird-gtk-theme
+elementary-xfce-icon-theme
