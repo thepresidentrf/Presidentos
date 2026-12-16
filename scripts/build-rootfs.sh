@@ -16,10 +16,7 @@ if [[ "$(id -u)" -ne 0 ]]; then
   exit 1
 fi
 for dependency in mmdebstrap curl sha1sum; do
-  if ! command -v "$dependency" >/dev/null 2>&1; then
-    echo "Missing dependency: $dependency" >&2
-    exit 1
-  fi
+  command -v "$dependency" >/dev/null 2>&1 || { echo "Missing dependency: $dependency" >&2; exit 1; }
 done
 if [[ "$DESKTOP_PROFILE" != "minimal" && "$DESKTOP_PROFILE" != "xfce" ]]; then
   echo "Unsupported DESKTOP_PROFILE: $DESKTOP_PROFILE (expected minimal or xfce)." >&2
@@ -38,7 +35,6 @@ if [[ -e "$ROOTFS_DIR" ]]; then
   echo "Choose a fresh OUTPUT_DIR or remove the generated output yourself." >&2
   exit 1
 fi
-
 mkdir -p "$OUTPUT_DIR"
 BUILD_FAILED=1
 cleanup() {
@@ -57,63 +53,48 @@ printf '%s  %s\n' "$WALLPAPER_SHA1" "$WALLPAPER_TMP" | sha1sum --check --status 
 }
 
 export DEBIAN_FRONTEND=noninteractive
-mmdebstrap \
-  --architectures=arm64 \
-  --variant=minbase \
-  --include="$BASE_PACKAGES" \
+mmdebstrap --architectures=arm64 --variant=minbase --include="$BASE_PACKAGES" \
   "$DEBIAN_SUITE" "$ROOTFS_DIR" "$DEBIAN_MIRROR"
 
-install -D -m 0644 "$ROOT_DIR/system/first-config/presidentos-first-config.service" \
-  "$ROOTFS_DIR/etc/systemd/system/presidentos-first-config.service"
-install -D -m 0755 "$ROOT_DIR/system/first-config/first_config.py" \
-  "$ROOTFS_DIR/usr/lib/presidentos/first_config.py"
-install -D -m 0644 "$ROOT_DIR/system/identity/presidentos-release" \
-  "$ROOTFS_DIR/etc/presidentos-release"
-install -D -m 0644 "$ROOT_DIR/system/identity/issue" \
-  "$ROOTFS_DIR/etc/issue"
-install -D -m 0644 "$WALLPAPER_TMP" \
-  "$ROOTFS_DIR/usr/share/backgrounds/presidentos/elysee.jpg"
-install -D -m 0644 "$ROOT_DIR/system/wallpaper/presidentos-wallpaper.conf" \
-  "$ROOTFS_DIR/etc/presidentos/wallpaper.conf"
-install -D -m 0644 "$ROOT_DIR/system/wallpaper/README.md" \
-  "$ROOTFS_DIR/usr/share/doc/presidentos/wallpaper-attribution.md"
-install -D -m 0755 "$ROOT_DIR/system/desktop/apply-wallpaper.sh" \
-  "$ROOTFS_DIR/usr/lib/presidentos/apply-wallpaper.sh"
-install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-wallpaper.desktop" \
-  "$ROOTFS_DIR/etc/xdg/autostart/presidentos-wallpaper.desktop"
-install -D -m 0755 "$ROOT_DIR/system/desktop/configure-session.sh" \
-  "$ROOTFS_DIR/usr/lib/presidentos/configure-session.sh"
-install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-session.desktop" \
-  "$ROOTFS_DIR/etc/xdg/autostart/presidentos-session.desktop"
+install -D -m 0644 "$ROOT_DIR/system/first-config/presidentos-first-config.service" "$ROOTFS_DIR/etc/systemd/system/presidentos-first-config.service"
+install -D -m 0755 "$ROOT_DIR/system/first-config/first_config.py" "$ROOTFS_DIR/usr/lib/presidentos/first_config.py"
+install -D -m 0644 "$ROOT_DIR/system/identity/presidentos-release" "$ROOTFS_DIR/etc/presidentos-release"
+install -D -m 0644 "$ROOT_DIR/system/identity/issue" "$ROOTFS_DIR/etc/issue"
+install -D -m 0644 "$WALLPAPER_TMP" "$ROOTFS_DIR/usr/share/backgrounds/presidentos/elysee.jpg"
+install -D -m 0644 "$ROOT_DIR/system/wallpaper/presidentos-wallpaper.conf" "$ROOTFS_DIR/etc/presidentos/wallpaper.conf"
+install -D -m 0644 "$ROOT_DIR/system/wallpaper/README.md" "$ROOTFS_DIR/usr/share/doc/presidentos/wallpaper-attribution.md"
 
-mkdir -p "$ROOTFS_DIR/etc/presidentos"
+if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
+  install -D -m 0755 "$ROOT_DIR/system/desktop/apply-wallpaper.sh" "$ROOTFS_DIR/usr/lib/presidentos/apply-wallpaper.sh"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-wallpaper.desktop" "$ROOTFS_DIR/etc/xdg/autostart/presidentos-wallpaper.desktop"
+  install -D -m 0755 "$ROOT_DIR/system/desktop/configure-session.sh" "$ROOTFS_DIR/usr/lib/presidentos/configure-session.sh"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-session.desktop" "$ROOTFS_DIR/etc/xdg/autostart/presidentos-session.desktop"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/lightdm/presidentos-gtk-greeter.conf" "$ROOTFS_DIR/etc/lightdm/lightdm-gtk-greeter.conf.d/50-presidentos.conf"
+fi
+
 printf '%s\n' "PRESIDENTOS" > "$ROOTFS_DIR/etc/hostname"
 printf '%s\n' "127.0.0.1 localhost" "127.0.1.1 presidentos" > "$ROOTFS_DIR/etc/hosts"
 mkdir -p "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants"
-ln -sf /etc/systemd/system/presidentos-first-config.service \
-  "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/presidentos-first-config.service"
-ln -sf /lib/systemd/system/NetworkManager.service \
-  "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
+ln -sf /etc/systemd/system/presidentos-first-config.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/presidentos-first-config.service"
+ln -sf /lib/systemd/system/NetworkManager.service "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
+
 if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
   [[ -x "$ROOTFS_DIR/usr/bin/startxfce4" ]] || { echo "XFCE session binary missing after package install." >&2; exit 1; }
   [[ -f "$ROOTFS_DIR/lib/systemd/system/lightdm.service" || -f "$ROOTFS_DIR/usr/lib/systemd/system/lightdm.service" ]] || {
     echo "LightDM systemd unit missing after package install." >&2; exit 1;
   }
   mkdir -p "$ROOTFS_DIR/etc/systemd/system"
-  ln -sfn /lib/systemd/system/lightdm.service \
-    "$ROOTFS_DIR/etc/systemd/system/display-manager.service"
+  ln -sfn /lib/systemd/system/lightdm.service "$ROOTFS_DIR/etc/systemd/system/display-manager.service"
   mkdir -p "$ROOTFS_DIR/etc/systemd/system/display-manager.service.d"
-  cat > "$ROOTFS_DIR/etc/systemd/system/display-manager.service.d/presidentos-first-config.conf" <<\EOF
+  cat > "$ROOTFS_DIR/etc/systemd/system/display-manager.service.d/presidentos-first-config.conf" <<'EOF'
 [Unit]
 After=presidentos-first-config.service
 Requires=presidentos-first-config.service
 EOF
-  ln -sfn /lib/systemd/system/graphical.target \
-    "$ROOTFS_DIR/etc/systemd/system/default.target"
+  ln -sfn /lib/systemd/system/graphical.target "$ROOTFS_DIR/etc/systemd/system/default.target"
 fi
-: > "$ROOTFS_DIR/etc/presidentos/first-boot-pending"
 
-# Record build provenance inside the image for diagnostics and reproducibility.
+: > "$ROOTFS_DIR/etc/presidentos/first-boot-pending"
 BUILD_COMMIT="${GITHUB_SHA:-unknown}"
 BUILD_DATE_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 cat > "$ROOTFS_DIR/etc/presidentos/build-info" <<EOF
@@ -126,11 +107,8 @@ BUILD_COMMIT=$BUILD_COMMIT
 BUILD_DATE_UTC=$BUILD_DATE_UTC
 EOF
 chmod 0644 "$ROOTFS_DIR/etc/presidentos/build-info"
-
-# Never inherit the build host's machine identity.
 : > "$ROOTFS_DIR/etc/machine-id"
 rm -f "$ROOTFS_DIR/var/lib/dbus/machine-id"
 ln -s /etc/machine-id "$ROOTFS_DIR/var/lib/dbus/machine-id"
-
 BUILD_FAILED=0
 echo "Debian ARM64 root filesystem created at: $ROOTFS_DIR (profile: $DESKTOP_PROFILE)"
