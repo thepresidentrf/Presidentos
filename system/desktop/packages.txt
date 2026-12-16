@@ -1,0 +1,12 @@
+# Optional XFCE desktop profile; intentionally excluded from the minimal rootfs.
+xfce4
+xfce4-terminal
+xfce4-whiskermenu-plugin
+xfce4-power-manager
+xfce4-screenshooter
+xorg
+xserver-xorg-video-fbdev
+lightdm
+lightdm-gtk-greeter
+network-manager-gnome
+fonts-dejavu
