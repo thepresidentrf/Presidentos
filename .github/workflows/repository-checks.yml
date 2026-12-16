@@ -66,7 +66,7 @@ jobs:
 
   kernel-integration-build:
     name: Integrate MT8189 patches and compile Tarkin ARM64 kernel
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero' && contains(toJSON(github.event.commits), 'scripts/integrate-kernel-patches.sh'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero' && (contains(toJSON(github.event.commits), 'scripts/integrate-kernel-patches.sh') || contains(toJSON(github.event.commits), 'repository-checks.yml')))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
