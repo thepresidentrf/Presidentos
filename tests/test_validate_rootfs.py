@@ -18,7 +18,7 @@ class RootfsValidatorTests(unittest.TestCase):
             "etc/os-release": "ID=debian\n",
             "etc/hostname": "PRESIDENTOS\n",
             "etc/hosts": "127.0.0.1 localhost\n",
-            "etc/systemd/system/presidentos-first-config.service": "[Unit]\\nBefore=getty@tty1.service\\n[Service]\\nType=oneshot\\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\\nStandardInput=tty\\nTTYPath=/dev/tty1\\n",
+            "etc/systemd/system/presidentos-first-config.service": "[Unit]\nBefore=getty@tty1.service\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\nStandardInput=tty\nTTYPath=/dev/tty1\n",
             "usr/lib/presidentos/first_config.py": "#!/usr/bin/env python3\n",
             "etc/presidentos-release": "NAME=PRESIDENTOS\n",
             "etc/issue": "PRESIDENTOS\n",
