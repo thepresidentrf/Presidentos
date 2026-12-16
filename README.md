@@ -1,8 +1,29 @@
 # PRESIDENTOS
 
-PRESIDENTOS is an experimental operating-system project focused initially on researching and validating a supported Chromebook platform.
+PRESIDENTOS is an experimental operating-system project whose first non-negotiable target is the ASUS Tarkin Chromebook (Google Skywalker / MediaTek MT8189).
 
-> **Status:** early design and repository bootstrap. No bootable image or working hardware support is claimed yet.
+> **Status:** early design and platform research. No bootable image or working hardware support is claimed yet.
+
+## Non-negotiable goals
+
+- PRESIDENTOS must be engineered for the target Chromebook hardware; generic ARM64 compatibility is not enough.
+- All source code, documentation, decisions, and build definitions live in this GitHub repository.
+- Keep `main` stable and develop on dedicated branches.
+
+## Initial platform decisions
+
+- **Target:** ASUS Tarkin / Google Skywalker / MediaTek MT8189.
+- **Userspace:** Debian ARM64 (see [ADR 0002](docs/decisions/0002-base-userspace.md)).
+- **Kernel:** Linux (see [ADR 0001](docs/decisions/0001-linux-kernel.md)).
+- **Boot:** Chromebook-specific integration. Do not assume a generic PC/UEFI boot path or a stock Debian image will boot on Tarkin.
+
+Debian is the userspace and package foundation; it is not a claim that Debian's stock kernel or installer supports this Chromebook out of the box.
+
+## Hardware validation
+
+Track each feature separately: boot handoff, storage, display, graphics, keyboard, touchpad, Wi-Fi, Bluetooth, audio, camera, USB/USB-C, battery, suspend, and power management.
+
+A successful compilation is not proof of hardware compatibility. Do not claim PRESIDENTOS boots until it has been tested on the actual target Chromebook.
 
 ## Project principles
 
@@ -12,10 +33,6 @@ PRESIDENTOS is an experimental operating-system project focused initially on res
 - Keep firmware development isolated. Routine development must not write firmware or overwrite device storage.
 - Pin and document third-party components and respect their licenses and upstream provenance.
 - Test each subsystem before integration.
-
-## Initial research target
-
-ASUS Tarkin Chromebook (Google Skywalker / MediaTek MT8189). Hardware support must be verified against reliable platform documentation before any implementation is considered stable.
 
 ## Repository layout
 
@@ -37,12 +54,15 @@ Directories will be added as their first tracked files are implemented.
 
 Use feature branches and pull requests. Keep `main` stable. Never commit credentials, private keys, personal data, build outputs, firmware images, or local machine configuration.
 
-## Milestone 0 — foundation
+## Current milestone
+
+**M0 — Repository foundation / M1 — Platform research**
 
 - [x] Create a clean development branch.
-- [x] Draft initial architecture.
-- [ ] Define supported-platform boundaries.
-- [ ] Add contribution and security guidance.
+- [x] Record Linux as the kernel choice.
+- [x] Record Debian ARM64 as the userspace foundation.
+- [x] Document Chromebook-first architecture and hardware acceptance criteria.
+- [ ] Complete the Tarkin/Skywalker hardware and boot-chain research.
 - [ ] Establish a reproducible, non-destructive development environment.
 - [ ] Add automated checks.
 
