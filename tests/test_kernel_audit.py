@@ -37,7 +37,7 @@ class KernelAuditTests(unittest.TestCase):
             self.make_tree(pathlib.Path(tmp))
             result = self.run_audit(pathlib.Path(tmp))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn("DTB build target is declared", result.stdout)
+            self.assertIn("mt8189-skywalker-tarkin.dtb build target is declared", result.stdout)
 
     def test_rejects_missing_tarkin_dtb_target(self):
         with tempfile.TemporaryDirectory() as tmp:
