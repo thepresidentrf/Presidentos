@@ -3,12 +3,26 @@ set -Eeuo pipefail
 
 WALLPAPER="${PRESIDENTOS_WALLPAPER:-/usr/share/backgrounds/presidentos/elysee.jpg}"
 
-if [[ ! -r "$WALLPAPER" ]]; then
-  logger -t presidentos-wallpaper "Wallpaper missing or unreadable: $WALLPAPER" || true
+if ! command -v xfconf-query >/dev/null 2>&1; then
+  logger -t presidentos-desktop "xfconf-query is unavailable; skipping desktop appearance setup" || true
   exit 0
 fi
-if ! command -v xfconf-query >/dev/null 2>&1; then
-  logger -t presidentos-wallpaper "xfconf-query is unavailable; skipping wallpaper setup" || true
+
+# Apply the packaged, lightweight PRESIDENTOS appearance through XFCE's
+# supported settings service. These are per-user session preferences.
+set_xfconf() {
+  local channel="$1" property="$2" type="$3" value="$4"
+  xfconf-query --channel "$channel" --property "$property" \
+    --create --type "$type" --set "$value"
+}
+
+set_xfconf xsettings /Net/ThemeName string Greybird
+set_xfconf xsettings /Net/IconThemeName string elementary-xfce
+set_xfconf xsettings /Gtk/FontName string "DejaVu Sans 10"
+set_xfconf xfwm4 /general/theme string Greybird
+
+if [[ ! -r "$WALLPAPER" ]]; then
+  logger -t presidentos-desktop "Wallpaper missing or unreadable: $WALLPAPER" || true
   exit 0
 fi
 
@@ -16,7 +30,7 @@ fi
 # Update only existing image properties; do not guess monitor identifiers.
 mapfile -t image_properties < <(xfconf-query --channel xfce4-desktop --list 2>/dev/null | grep -E '/backdrop/.*/last-image$' || true)
 if (( ${#image_properties[@]} == 0 )); then
-  logger -t presidentos-wallpaper "No XFCE backdrop properties found; leaving session defaults unchanged" || true
+  logger -t presidentos-desktop "No XFCE backdrop properties found; leaving wallpaper unchanged" || true
   exit 0
 fi
 
