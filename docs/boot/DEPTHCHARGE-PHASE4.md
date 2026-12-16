@@ -17,8 +17,10 @@ headers.
 
 Depthcharge's Skywalker board code includes `base/static_fw_config.h`.
 That header is normally generated from the matching Coreboot board firmware
-configuration. The pinned Coreboot source currently does not contain a
-Tarkin board configuration from which to generate the real header.
+configuration. The pinned Coreboot source does contain Tarkin as a variant
+under the shared Google Skywalker mainboard Kconfig and devicetree; the build
+pipeline has not yet wired Coreboot's generated static header into this
+Depthcharge compile job.
 
 To validate compiler, linker, Kconfig and dependency integration without
 inventing hardware settings, this phase creates a clearly labelled temporary
