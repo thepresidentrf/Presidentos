@@ -86,6 +86,26 @@ which is the path that initializes both outputs. No source change is committed
 to the PRESIDENTOS or upstream Depthcharge repository.
 PATCH
 
+# The pinned MTK I2C source uses container_of() without including its
+# defining commonlib header. Supply that dependency in this runner checkout.
+python3 - "$DEPTHCHARGE_ROOT/src/drivers/bus/i2c/mtk_i2c.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+needle = "#include <libpayload.h>\n"
+if text.count(needle) != 1:
+    raise SystemExit("Expected one libpayload include in MTK I2C source")
+if '#include <commonlib/helpers.h>' not in text:
+    text = text.replace(needle, needle + '#include <commonlib/helpers.h>\n', 1)
+    path.write_text(text, encoding="utf-8")
+PY
+
+cat >> "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
+- src/drivers/bus/i2c/mtk_i2c.c: include commonlib/helpers.h, which defines
+  container_of() used by this driver but was not directly included.
+PATCH
+
 BUILD_DIR="$WORK_DIR/build"
 mkdir -p "$BUILD_DIR"
 VENV="$WORK_DIR/kconfig-venv"
