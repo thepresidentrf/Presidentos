@@ -11,11 +11,11 @@
 | 1 | MT8189 pinmux macro header | Message-ID `20251205064357.13591-1-ot_cathy.xu` | Check whether present in base; apply only if absent |
 | 2 | MT8189 timer binding | Message-ID `20250825033136.7705-1-zhanzhan.ge` | Check whether present in base; apply only if absent |
 | 3 | MT8189 UART binding | Message-ID `20261201-mt8189-dt-bindings-uart-v1-1-fc430da08e05` | Check whether present in base; apply only if absent |
-| 4 | MT8189 XS-PHY binding | Message-ID `20261201-mt8189-dt-bindings-xsphy-v1-1-e56506d0ab47` | Check whether present in base; apply only if absent |
+| 4 | MT8189 XS-PHY binding | Message-ID `75ad0788-985f-4405-883e-c56b280c8c50@collabora.com` | Check whether present in base; apply only if absent |
 | 5 | MediaTek XHCI ports binding correction | Message-ID `20260916075745.3549953-11-wenst` | Required by Genio v4 although not included as a formal prerequisite in its cover letter; verify exact patch applicability |
 | 6 | MT8189 USB v3 | Message-ID `20261210-mt8189-add-usb-support-v3-0-c013073fe561`; patch IDs `aa6927c613f8d79a12d16b541882a8cadeaecb65`, `0e1357ddfed311cefa45cc0f2aad1da344aa389f`, `4333fae81e1192f999a2ab0df2ecf151202385c9`, `ee7ff7dddcc0e998860ee38cf2da94464efbd5b9` | Explicit prerequisite of Genio v4; based on next-20261209, so verify all four patches apply to next-20261210 before accepting |
 | 7 | Genio 520/720 MT8189 v4 | Message-ID `20261211-add-mediatek-genio-520-720-evk-v4-0-4f5a980f5f61`; base commit `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74` | Apply after all listed prerequisites; provides MT8189 SoC DTS foundation and SPI/watchdog nodes |
-| 8 | Tarkin / Skywalker board v2 | Message-ID `20261211133756.18950-4-sinha.aryan03@gmail.com` | Apply after Genio v4; adds Tarkin compatible, board DTS and trackpad prober |
+| 8 | Tarkin / Skywalker board v2 | Message-ID `20261211133756.18950-1-sinha.aryan03@gmail.com` | Apply after Genio v4; adds Tarkin compatible, board DTS and trackpad prober |
 
 ## Already-present base work to verify
 
