@@ -151,7 +151,8 @@ make -C "$DEPTHCHARGE_ROOT" -j"$JOBS" V=1 depthcharge \
   obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
   LIBPAYLOAD_DIR="$LIBPAYLOAD_DIR" \
   EC_HEADERS="$EC_ROOT/include" \
-  COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include"
+  COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include" \
+  CFLAGS="-I$LIBPAYLOAD_DIR/vboot/firmware/2lib/include"
 
 BINARY="$BUILD_DIR/depthcharge"
 [[ -s "$BINARY" ]] || fail "Depthcharge target did not produce the expected binary."
