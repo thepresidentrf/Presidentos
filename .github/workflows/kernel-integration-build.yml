@@ -1,6 +1,15 @@
 name: PRESIDENTOS Tarkin kernel integration and build
 
 on:
+  push:
+    branches:
+      - dev/rebuild-from-zero
+    paths:
+      - "scripts/prepare-kernel-baseline.sh"
+      - "scripts/integrate-kernel-patches.sh"
+      - "scripts/build-kernel-tarkin.sh"
+      - "kernel/configs/tarkin-arm64.fragment"
+      - ".github/workflows/kernel-integration-build.yml"
   workflow_dispatch:
 
 permissions:
