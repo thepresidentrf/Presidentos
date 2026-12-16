@@ -22,7 +22,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 [[ "$(git -C "$EC_ROOT" rev-parse HEAD)" == "$EC_PIN" ]] || fail "Unexpected Chrome EC headers revision."
 [[ -s "$EC_ROOT/include/ec_commands.h" ]] || fail "Pinned Chrome EC headers are missing include/ec_commands.h."
 [[ "$(git -C "$COREBOOT_ROOT/3rdparty/vboot" rev-parse HEAD)" == "$VBOOT_PIN" ]] || fail "Unexpected vboot_reference revision."
-grep -Rqs "vb2api_nv_set" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers do not declare vb2api_nv_set."
+grep -Rqs "void vb2_nv_set" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include/2nvstorage.h" || fail "Pinned vboot headers do not declare vb2_nv_set."
 grep -Rqs "VB2_NV_LOCALIZATION_INDEX" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers lack localization NV parameter."
 grep -Rqs "VB2_NV_DIAG_REQUEST" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers lack diagnostics NV parameter."
 
@@ -63,6 +63,26 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
 #define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_VALUE 1ULL
 #endif
 HEADER
+
+# Depthcharge's pinned screens.c uses a non-existent vb2api_nv_set()
+# spelling. The pinned vboot 2lib API exposes vb2_nv_set() in 2nvstorage.h.
+# Apply this narrow compatibility fix only to the temporary compile checkout.
+python3 - "$DEPTHCHARGE_ROOT/src/vboot/ui/screens.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+if '#include <2nvstorage.h>' not in text:
+    marker = '#include <vb2_api.h>\n'
+    if text.count(marker) != 1:
+        raise SystemExit("Expected one vb2_api.h include in screens.c")
+    text = text.replace(marker, marker + '#include <2nvstorage.h>\n', 1)
+count = text.count('vb2api_nv_set(')
+if count != 2:
+    raise SystemExit(f"Expected two obsolete vb2api_nv_set() calls, found {count}")
+text = text.replace('vb2api_nv_set(', 'vb2_nv_set(')
+path.write_text(text, encoding="utf-8")
+PY
 
 # GCC 13 can conservatively warn that kstart is uninitialized when the
 # KASLR range helper returns zero slots. Initialize the locals in this
