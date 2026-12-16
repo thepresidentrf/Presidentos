@@ -76,13 +76,13 @@ def configure_hostname(hostname: str) -> None:
     for line in lines:
         fields = line.split()
         if fields and fields[0] == "127.0.1.1":
-            updated.append(f"127.0.1.1\\t{hostname}")
+            updated.append(f"127.0.1.1\t{hostname}")
             replaced = True
         else:
             updated.append(line)
     if not replaced:
-        updated.append(f"127.0.1.1\\t{hostname}")
-    hosts_file.write_text("\\n".join(updated) + "\\n", encoding="utf-8")
+        updated.append(f"127.0.1.1\t{hostname}")
+    hosts_file.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
 def create_user() -> None:
