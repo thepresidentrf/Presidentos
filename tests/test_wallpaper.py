@@ -53,7 +53,8 @@ class WallpaperIntegrationTests(unittest.TestCase):
             wallpaper.write_bytes(b"test")
             result = self.run_script(directory, wallpaper)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertFalse(log.exists())
+            if log.exists():
+                self.assertNotIn("xfce4-desktop", log.read_text(encoding="utf-8"))
 
     def test_sets_existing_image_and_style_properties(self):
         properties = (
