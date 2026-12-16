@@ -61,7 +61,10 @@ class KernelAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             dts = self.make_tree(root)
-            (dts / "mt8189-skywalker-tarkin.dts").write_text("/ { };\n")
+            (dts / "mt8189-skywalker-tarkin.dts").write_text(
+                '#include "mt8189-skywalker.dtsi"\n'
+                '/ { model = "Google Tarkin board"; };\n'
+            )
             result = self.run_audit(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Tarkin board compatible string", result.stderr)
