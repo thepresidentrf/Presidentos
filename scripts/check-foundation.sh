@@ -6,6 +6,7 @@ required_files=(
   "docs/ARCHITECTURE.md"
   "docs/decisions/0001-linux-kernel.md"
   "docs/decisions/0002-base-userspace.md"
+  "docs/platform/DEVICE-BASELINE.md"
   "docs/platform/TARKIN.md"
   "docs/platform/MT8189-UPSTREAM.md"
 )
