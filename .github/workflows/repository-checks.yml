@@ -45,7 +45,7 @@ jobs:
       - name: Install cross-architecture build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
+          sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils debian-archive-keyring
       - name: Build ARM64 root filesystem
         env:
           DESKTOP_PROFILE: ${{ inputs.desktop_profile || 'minimal' }}
