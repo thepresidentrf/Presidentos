@@ -4,6 +4,9 @@ xfce4-terminal
 xfce4-whiskermenu-plugin
 xfce4-power-manager
 xfce4-screenshooter
+xfce4-settings
+xfce4-notifyd
+thunar
 xorg
 xserver-xorg-video-fbdev
 lightdm
