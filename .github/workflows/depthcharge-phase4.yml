@@ -37,6 +37,10 @@ jobs:
           git -C "$RUNNER_TEMP/coreboot" checkout --detach FETCH_HEAD
       - name: Initialize Coreboot vboot submodule
         run: git -C "$RUNNER_TEMP/coreboot" submodule update --init --depth=1 3rdparty/vboot
+      - name: Align vboot_reference with Depthcharge API requirements
+        run: |
+          git -C "$RUNNER_TEMP/coreboot/3rdparty/vboot" fetch --depth=1 origin 7fc655b82135d4c92f0d0fcacec3d956a7fe8cae
+          git -C "$RUNNER_TEMP/coreboot/3rdparty/vboot" checkout --detach FETCH_HEAD
       - name: Fetch pinned Depthcharge source
         run: |
           git init "$RUNNER_TEMP/depthcharge"

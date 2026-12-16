@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COREBOOT_PIN="42bf1935ff55dd10da1d54091489e923b07c971c"
 DEPTHCHARGE_PIN="092fd201fa49e5e1dd52afd9b58c574889ef77b1"
 EC_PIN="6176b02273789f262bcc32dfe5a30b1dad2b9451"
+VBOOT_PIN="7fc655b82135d4c92f0d0fcacec3d956a7fe8cae"
 COREBOOT_ROOT="${1:-}"
 DEPTHCHARGE_ROOT="${2:-}"
 EC_ROOT="${3:-}"
@@ -20,6 +21,10 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 [[ "$(git -C "$DEPTHCHARGE_ROOT" rev-parse HEAD)" == "$DEPTHCHARGE_PIN" ]] || fail "Unexpected Depthcharge source revision."
 [[ "$(git -C "$EC_ROOT" rev-parse HEAD)" == "$EC_PIN" ]] || fail "Unexpected Chrome EC headers revision."
 [[ -s "$EC_ROOT/include/ec_commands.h" ]] || fail "Pinned Chrome EC headers are missing include/ec_commands.h."
+[[ "$(git -C "$COREBOOT_ROOT/3rdparty/vboot" rev-parse HEAD)" == "$VBOOT_PIN" ]] || fail "Unexpected vboot_reference revision."
+grep -Rqs "vb2api_nv_set" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers do not declare vb2api_nv_set."
+grep -Rqs "VB2_NV_LOCALIZATION_INDEX" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers lack localization NV parameter."
+grep -Rqs "VB2_NV_DIAG_REQUEST" "$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include" || fail "Pinned vboot headers lack diagnostics NV parameter."
 
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 LP_OUTPUT="$WORK_DIR/libpayload"
@@ -160,6 +165,7 @@ cp "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" "$OUTPUT_DIR/static_fw_config
 printf '%s\n' "$COREBOOT_PIN" > "$OUTPUT_DIR/coreboot-source-commit.txt"
 printf '%s\n' "$DEPTHCHARGE_PIN" > "$OUTPUT_DIR/depthcharge-source-commit.txt"
 printf '%s\n' "$EC_PIN" > "$OUTPUT_DIR/chrome-ec-headers-commit.txt"
+printf '%s\n' "$VBOOT_PIN" > "$OUTPUT_DIR/vboot-reference-commit.txt"
 cat > "$OUTPUT_DIR/BUILD-STATUS.txt" <<'STATUS'
 COMPILE VALIDATION ONLY — NOT FOR DEPLOYMENT OR DEVICE TESTING.
 The static_fw_config.h used for this build is a synthetic compile-only placeholder.
@@ -171,7 +177,7 @@ STATUS
   cd "$OUTPUT_DIR"
   sha256sum depthcharge-compile-validation.elf depthcharge-tarkin.resolved.config \
     static_fw_config.placeholder.h coreboot-source-commit.txt \
-    depthcharge-source-commit.txt chrome-ec-headers-commit.txt BUILD-STATUS.txt > SHA256SUMS
+    depthcharge-source-commit.txt chrome-ec-headers-commit.txt vboot-reference-commit.txt BUILD-STATUS.txt > SHA256SUMS
 )
 echo "Depthcharge ARM64 compile-validation succeeded."
 echo "This artifact is explicitly non-deployable until real Tarkin static firmware config is integrated."

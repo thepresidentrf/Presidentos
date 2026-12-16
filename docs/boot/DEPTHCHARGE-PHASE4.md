@@ -58,6 +58,26 @@ command parsing; libpayload includes and links that parser only with this
 option enabled. The option and its GPL-2.0 provenance are documented in
 `LIBPAYLOAD-PHASE3.md`.
 
+## vboot API dependency correction
+
+The failed build exposed a source-version mismatch: the pinned Depthcharge
+source calls `vb2api_nv_set` and uses localization/diagnostics NV parameters,
+while the vboot_reference revision recorded by the pinned Coreboot checkout
+did not provide that API.
+
+The CI workflow now explicitly checks out vboot_reference commit
+`7fc655b82135d4c92f0d0fcacec3d956a7fe8cae`, which introduces
+`vb2api_nv_set` and the corresponding NV parameter definitions, before
+building libpayload. The build script verifies the exact vboot revision and
+checks that the declarations are present. This is a deliberate dependency
+override; it does not change the pinned Coreboot source commit.
+
+The next CI run must prove that this combination is source-compatible and
+links successfully. Even a successful compile with the synthetic static
+firmware configuration remains compile-validation only, not a bootable or
+deployable bootloader. Real Tarkin firmware configuration and hardware
+validation remain separate gates.
+
 ## Latest CI result — 2026-12-16
 
 The compile-validation workflow was rerun on commit
