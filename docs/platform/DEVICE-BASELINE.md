@@ -39,3 +39,14 @@ The CM1406 identifier must be retained when reviewing board-specific device tree
 Only collect hardware identifiers and public platform metadata needed for compatibility. Never collect or commit serial numbers, account names, device-owner identifiers, Wi-Fi passwords, cookies, tokens, private keys, or personal files.
 
 Do not run commands that alter firmware, boot configuration, partitions, or device storage as part of inventory collection.
+
+
+## Read-only inventory helper
+
+The repository includes `scripts/collect-device-baseline.sh` for collecting a compatibility-oriented report from a Linux session:
+
+```bash
+bash scripts/collect-device-baseline.sh
+```
+
+It reports device-tree model/compatible strings, architecture, kernel, CPU/memory summary, block-device model names, platform-device names, network-interface names, and USB vendor/product identifiers when available. It deliberately omits serial numbers, MAC addresses, credentials, and personal files. Review the output before sharing it; do not commit a raw report if it contains unexpected local information.
