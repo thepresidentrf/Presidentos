@@ -45,6 +45,11 @@ def valid_hostname(value: str) -> bool:
     )
 
 
+def valid_password(value: str) -> bool:
+    """Reject line separators so a password cannot add extra chpasswd records."""
+    return len(value) >= 10 and not any(char in value for char in ("\\n", "\\r", "\\0"))
+
+
 def configure_locale(locale: str) -> None:
     if LOCALE_GEN.exists():
         lines = LOCALE_GEN.read_text(encoding="utf-8").splitlines()
