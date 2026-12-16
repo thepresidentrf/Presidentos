@@ -32,17 +32,15 @@ for tool in make sha256sum; do
   command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"
 done
 command -v "${CROSS_COMPILE}gcc" >/dev/null 2>&1 || fail "ARM64 cross compiler not found: ${CROSS_COMPILE}gcc"
-[[ -x "$SOURCE_DIR/scripts/config" ]] || fail "kernel scripts/config is missing"
+[[ -f "$SOURCE_DIR/scripts/kconfig/merge_config.sh" ]] || fail "kernel config merge helper is missing"
 
 bash "$(dirname "$0")/audit-kernel-tree.sh" "$SOURCE_DIR"
 mkdir -p "$OUTPUT_DIR"
 
-echo "Creating isolated ARM64 configuration"
+echo "Creating isolated ARM64 configuration from defconfig and Tarkin fragment"
 make -C "$SOURCE_DIR" O="$OUTPUT_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" defconfig
-"$SOURCE_DIR/scripts/config" --file "$OUTPUT_DIR/.config" \
-  --enable ARCH_MEDIATEK \
-  --enable MODULES \
-  --enable OF
+bash "$SOURCE_DIR/scripts/kconfig/merge_config.sh" -m -O "$OUTPUT_DIR" \
+  "$OUTPUT_DIR/.config" "$FRAGMENT"
 make -C "$SOURCE_DIR" O="$OUTPUT_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 
 grep -qx 'CONFIG_ARCH_MEDIATEK=y' "$OUTPUT_DIR/.config" || fail "CONFIG_ARCH_MEDIATEK did not survive olddefconfig"
