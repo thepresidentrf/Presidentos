@@ -81,12 +81,28 @@ cat > "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
 Temporary CI-only compile compatibility adjustments:
 - src/arch/arm/boot64.c: initialize kstart and kstart_last in
   pick_kaslr_slot() to avoid GCC 13 -Werror=maybe-uninitialized.
-- For C files using container_of(), add a local fallback macro using
-  offsetof(). This avoids relying on transitive commonlib include ordering
-  in this pinned compile-validation environment.
+- For C files using container_of(), include commonlib/helpers.h first,
+  with a guarded local fallback for unusual include configurations.
+- src/drivers/video/mtk_dsi.c: include commonlib/mipi/cmd.h so the MIPI DSI
+  transaction types and panel-command parser are declared.
 These changes exist only in the temporary CI checkout. They are not committed
 to PRESIDENTOS or upstream Depthcharge and are not intended for deployment.
 PATCH
+
+# The pinned MediaTek DSI source uses the commonlib MIPI command
+# declarations but does not include their public header directly. Add the
+# canonical header in this temporary compile-validation checkout.
+python3 - "$DEPTHCHARGE_ROOT/src/drivers/video/mtk_dsi.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = '#include <libpayload.h>\n\n#include "mtk_dsi.h"'
+new = '#include <libpayload.h>\n#include <commonlib/mipi/cmd.h>\n\n#include "mtk_dsi.h"'
+if text.count(old) != 1:
+    raise SystemExit("Expected the pinned MediaTek DSI include block exactly once")
+path.write_text(text.replace(old, new, 1), encoding="utf-8")
+PY
 
 # Some pinned Depthcharge drivers use container_of() without directly
 # including its commonlib definition. Include the canonical helper first,
