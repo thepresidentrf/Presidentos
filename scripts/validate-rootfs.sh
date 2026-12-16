@@ -21,6 +21,12 @@ check_file etc/hostname
 check_file etc/hosts
 check_exists etc/machine-id
 check_file etc/systemd/system/presidentos-first-config.service
+FIRST_CONFIG_SERVICE="$ROOTFS_DIR/etc/systemd/system/presidentos-first-config.service"
+grep -Fxq 'Type=oneshot' "$FIRST_CONFIG_SERVICE" || fail "First Config service must be a one-shot service"
+grep -Fxq 'ExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py' "$FIRST_CONFIG_SERVICE" || fail "First Config service has an unexpected launcher"
+grep -Fxq 'StandardInput=tty' "$FIRST_CONFIG_SERVICE" || fail "First Config service must read from a terminal"
+grep -Fxq 'TTYPath=/dev/tty1' "$FIRST_CONFIG_SERVICE" || fail "First Config service must use tty1"
+grep -Fxq 'Before=getty@tty1.service' "$FIRST_CONFIG_SERVICE" || fail "First Config must run before the tty1 login prompt"
 check_file usr/lib/presidentos/first_config.py
 check_exists etc/presidentos/first-boot-pending
 check_file etc/presidentos-release
