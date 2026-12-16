@@ -53,3 +53,7 @@ The next kernel milestone is to pin a coherent upstream base plus all required d
 ## Non-destructive build boundary
 
 These scripts only compile into a separate host-side output directory. They do not install a kernel, flash firmware, alter boot firmware, or write experimental images to the Chromebook.
+
+## Current build tooling
+
+The isolated Tarkin DTB build entry point is `scripts/build-kernel-tarkin-dtb.sh`. Its shell syntax and safety checks are part of the repository test workflow; the script must be run only after the selected kernel source tree passes the board audit.
