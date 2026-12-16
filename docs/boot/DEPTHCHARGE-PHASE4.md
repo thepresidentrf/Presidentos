@@ -1,0 +1,44 @@
+# Phase 4 — Depthcharge ARM64 compile validation
+
+## Goal
+
+Resolve the merged Skywalker/Tarkin Kconfig and compile the pinned Depthcharge
+source against the Phase 3 ARM64 libpayload installation and pinned Chrome EC
+headers.
+
+## Pinned inputs
+
+- Coreboot/libpayload: `42bf1935ff55dd10da1d54091489e923b07c971c`
+- Depthcharge: `092fd201fa49e5e1dd52afd9b58c574889ef77b1`
+- Chrome EC headers: `6176b02273789f262bcc32dfe5a30b1dad2b9451`
+- Kconfiglib: `14.1.0`
+
+## Why this is compile-validation only
+
+Depthcharge's Skywalker board code includes `base/static_fw_config.h`.
+That header is normally generated from the matching Coreboot board firmware
+configuration. The pinned Coreboot source currently does not contain a
+Tarkin board configuration from which to generate the real header.
+
+To validate compiler, linker, Kconfig and dependency integration without
+inventing hardware settings, this phase creates a clearly labelled temporary
+placeholder header. Its FW_CONFIG probes intentionally evaluate false. It is
+used only in the temporary CI checkout and is copied into the artifact with
+a warning. The resulting ELF is **not a bootable or deployable PRESIDENTOS
+bootloader** and must never be flashed or used for device testing.
+
+## Checks
+
+- Exact source revisions are verified.
+- Phase 3 libpayload is built and staged from the pinned Coreboot tree.
+- Skywalker/Tarkin Kconfig is resolved and required settings are checked.
+- Depthcharge is compiled and linked through libpayload's ARM64 toolchain.
+- The resulting ELF machine type is checked as AArch64.
+- Provenance and SHA-256 checksums are retained.
+
+## Completion boundary
+
+This phase demonstrates that the source-level ARM64 build pipeline works.
+It does not generate Coreboot firmware, a Chromebook boot image, a real
+Tarkin static firmware configuration, or a hardware-tested bootloader.
+No device storage or firmware is modified.
