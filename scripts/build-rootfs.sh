@@ -6,6 +6,7 @@ OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/out}"
 ROOTFS_DIR="${ROOTFS_DIR:-$OUTPUT_DIR/rootfs}"
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
 DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
+DESKTOP_PROFILE="${DESKTOP_PROFILE:-minimal}"
 
 WALLPAPER_URL="https://upload.wikimedia.org/wikipedia/commons/f/f1/Facade_cot%C3%A9_jardin_du_palais_de_l%27%C3%89lys%C3%A9e.jpg"
 WALLPAPER_SHA1="2786fb032d203bf89391ecfb147bff45e494b5d9"
@@ -20,6 +21,18 @@ for dependency in mmdebstrap curl sha1sum; do
     exit 1
   fi
 done
+if [[ "$DESKTOP_PROFILE" != "minimal" && "$DESKTOP_PROFILE" != "xfce" ]]; then
+  echo "Unsupported DESKTOP_PROFILE: $DESKTOP_PROFILE (expected minimal or xfce)." >&2
+  exit 1
+fi
+
+BASE_PACKAGES="systemd,systemd-sysv,dbus,sudo,ca-certificates,locales,tzdata,console-setup,keyboard-configuration,network-manager,iproute2,iputils-ping,openssh-client,python3,python3-apt,bash-completion,nano,less,udev,kmod,passwd,login"
+if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
+  DESKTOP_PACKAGES="$(grep -Ev \"^[[:space:]]*(#|$)\" "$ROOT_DIR/system/desktop/packages.txt" | paste -sd, -)"
+  [[ -n "$DESKTOP_PACKAGES" ]] || { echo "XFCE package manifest is empty." >&2; exit 1; }
+  BASE_PACKAGES="$BASE_PACKAGES,$DESKTOP_PACKAGES"
+fi
+
 if [[ -e "$ROOTFS_DIR" ]]; then
   echo "Refusing to overwrite existing rootfs directory: $ROOTFS_DIR" >&2
   echo "Choose a fresh OUTPUT_DIR or remove the generated output yourself." >&2
@@ -47,7 +60,7 @@ export DEBIAN_FRONTEND=noninteractive
 mmdebstrap \
   --architectures=arm64 \
   --variant=minbase \
-  --include=systemd,systemd-sysv,dbus,sudo,ca-certificates,locales,tzdata,console-setup,keyboard-configuration,network-manager,iproute2,iputils-ping,openssh-client,python3,python3-apt,bash-completion,nano,less,udev,kmod,passwd,login \
+  --include="$BASE_PACKAGES" \
   "$DEBIAN_SUITE" "$ROOTFS_DIR" "$DEBIAN_MIRROR"
 
 install -D -m 0644 "$ROOT_DIR/system/first-config/presidentos-first-config.service" \
@@ -77,6 +90,15 @@ ln -sf /etc/systemd/system/presidentos-first-config.service \
   "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/presidentos-first-config.service"
 ln -sf /lib/systemd/system/NetworkManager.service \
   "$ROOTFS_DIR/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
+if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
+  [[ -x "$ROOTFS_DIR/usr/bin/startxfce4" ]] || { echo "XFCE session binary missing after package install." >&2; exit 1; }
+  [[ -f "$ROOTFS_DIR/lib/systemd/system/lightdm.service" || -f "$ROOTFS_DIR/usr/lib/systemd/system/lightdm.service" ]] || {
+    echo "LightDM systemd unit missing after package install." >&2; exit 1;
+  }
+  mkdir -p "$ROOTFS_DIR/etc/systemd/system"
+  ln -sfn /lib/systemd/system/lightdm.service \
+    "$ROOTFS_DIR/etc/systemd/system/display-manager.service"
+fi
 : > "$ROOTFS_DIR/etc/presidentos/first-boot-pending"
 
 # Never inherit the build host's machine identity.
@@ -85,4 +107,4 @@ rm -f "$ROOTFS_DIR/var/lib/dbus/machine-id"
 ln -s /etc/machine-id "$ROOTFS_DIR/var/lib/dbus/machine-id"
 
 BUILD_FAILED=0
-echo "Debian ARM64 root filesystem created at: $ROOTFS_DIR"
+echo "Debian ARM64 root filesystem created at: $ROOTFS_DIR (profile: $DESKTOP_PROFILE)"
