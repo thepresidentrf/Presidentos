@@ -17,10 +17,9 @@ headers.
 
 Depthcharge's Skywalker board code includes `base/static_fw_config.h`.
 That header is normally generated from the matching Coreboot board firmware
-configuration. The pinned Coreboot source does contain Tarkin as a variant
-under the shared Google Skywalker mainboard Kconfig and devicetree; the build
-pipeline has not yet wired Coreboot's generated static header into this
-Depthcharge compile job.
+configuration. The pinned Coreboot source contains Tarkin as a variant under
+the shared Google Skywalker mainboard Kconfig and devicetree; the build pipeline
+has not yet wired Coreboot's generated static header into this compile job.
 
 To validate compiler, linker, Kconfig and dependency integration without
 inventing hardware settings, this phase creates a clearly labelled temporary
@@ -28,6 +27,12 @@ placeholder header. Its FW_CONFIG probes intentionally evaluate false. It is
 used only in the temporary CI checkout and is copied into the artifact with
 a warning. The resulting ELF is **not a bootable or deployable PRESIDENTOS
 bootloader** and must never be flashed or used for device testing.
+
+The CI-only compatibility adjustments are also isolated to the temporary
+checkout: initialize two KASLR locals to avoid a GCC 13 false-positive
+`-Werror=maybe-uninitialized`, and include the commonlib helper declaration
+used by the MTK I2C driver. Neither adjustment changes upstream source or the
+PRESIDENTOS product tree.
 
 ## Checks
 
