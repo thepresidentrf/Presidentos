@@ -16,6 +16,7 @@ from pathlib import Path
 
 PENDING = Path("/etc/presidentos/first-boot-pending")
 LOCALE_GEN = Path("/etc/locale.gen")
+HOSTS_FILE = Path("/etc/hosts")
 
 
 def run(args: list[str], *, input_text: str | None = None) -> None:
@@ -69,7 +70,7 @@ def configure_keyboard(layout: str) -> None:
 
 def configure_hostname(hostname: str) -> None:
     run(["hostnamectl", "set-hostname", hostname])
-    hosts_file = Path("/etc/hosts")
+    hosts_file = HOSTS_FILE
     lines = hosts_file.read_text(encoding="utf-8").splitlines() if hosts_file.exists() else []
     updated = []
     replaced = False
