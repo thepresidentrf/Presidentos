@@ -47,6 +47,8 @@ if [[ -x "$ROOTFS_DIR/usr/bin/startxfce4" ]]; then
   check_file etc/xdg/autostart/presidentos-wallpaper.desktop
   check_file usr/lib/presidentos/apply-wallpaper.sh
   [[ -L "$ROOTFS_DIR/etc/systemd/system/display-manager.service" ]] || fail "XFCE profile has no enabled display manager"
+  check_file etc/systemd/system/display-manager.service.d/presidentos-first-config.conf
+  [[ -L "$ROOTFS_DIR/etc/systemd/system/default.target" ]] || fail "XFCE profile does not default to graphical.target"
   echo "OK: optional XFCE profile is internally present"
 fi
 
