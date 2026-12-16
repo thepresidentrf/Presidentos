@@ -1,47 +1,65 @@
 # Building PRESIDENTOS
 
-## Current build target
+## Current build targets
 
-The first automated artifact is a **Debian ARM64 root filesystem**, not a bootable Chromebook image. It provides a controlled userspace base on which the board-specific kernel, device tree, Chromebook boot handoff, graphics, audio and peripherals can be integrated.
+The builder produces a Debian 13 (trixie) ARM64 root filesystem. It is not a bootable Chromebook image: the board-specific kernel, device tree, Chromebook boot handoff and hardware drivers remain separate work.
 
-The initial suite is Debian 13 (trixie). The build uses `mmdebstrap` and installs a minimal system with systemd, NetworkManager, Python 3 and basic administration tools.
+Two profiles are available:
+
+- `minimal` (default): console-first base with systemd, NetworkManager, Python and administration tools.
+- `xfce`: the same base plus XFCE, Xorg and LightDM from `system/desktop/packages.txt`. This is a packaging milestone only; it does not prove that the built-in Tarkin display or graphics work.
 
 ## Build requirements
 
 - Linux build host with root privileges
-- `mmdebstrap`
-- `curl` and `sha1sum` (to fetch and verify the default Élysée wallpaper)
+- `mmdebstrap`, `curl`, `sha1sum` and `coreutils`
 - Internet access to the Debian mirror and Wikimedia Commons
 - ARM64 emulation/binfmt support when the build host is not ARM64
 
-Example on a Debian-based build host:
+Install the build tools on Debian or Ubuntu:
 
-```sh
-sudo apt-get update
-sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
-sudo ./scripts/build-rootfs.sh
-```
+    sudo apt-get update
+    sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
 
-The builder downloads the Élysée garden-façade photograph from Wikimedia Commons, verifies its published SHA-1 fingerprint, and installs it at `/usr/share/backgrounds/presidentos/elysee.jpg`. The source and public-domain dedication are documented in `system/wallpaper/README.md`. The default wallpaper path and display mode are recorded in `/etc/presidentos/wallpaper.conf`; the desktop integration will apply it when the desktop environment is added.\n\nThe generated tree is written to `out/rootfs`. The script refuses to overwrite an existing output tree. Set `OUTPUT_DIR` to choose another output location.
+Build the minimal profile:
+
+    sudo ./scripts/build-rootfs.sh
+
+Build the optional XFCE profile in a separate output directory:
+
+    sudo env DESKTOP_PROFILE=xfce OUTPUT_DIR=out-xfce ./scripts/build-rootfs.sh
+
+Accepted values for `DESKTOP_PROFILE` are `minimal` and `xfce`. The builder refuses to overwrite an existing rootfs directory.
+
+## Wallpaper
+
+The builder downloads the Élysée garden-façade photograph from Wikimedia Commons, verifies its published SHA-1 fingerprint, and installs it at `/usr/share/backgrounds/presidentos/elysee.jpg`. Source and public-domain dedication are documented in `system/wallpaper/README.md`. The XFCE autostart integration applies it when an XFCE session starts.
 
 ## First boot
 
-The root filesystem enables a systemd first-boot service on tty1. It collects language, time zone, keyboard layout, hostname and a local user account. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The operating system's password hashing policy stores the protected hash in `/etc/shadow`.
+The root filesystem enables a systemd first-boot service on tty1. It collects language, time zone, keyboard layout, hostname and a local user account. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The system password policy stores only the protected hash in `/etc/shadow`.
 
 NetworkManager is enabled. The first-boot flow can open `nmtui` when available.
+
+## Validation
+
+Run repository checks:
+
+    bash scripts/check-foundation.sh
+    bash -n scripts/build-rootfs.sh scripts/validate-rootfs.sh
+    python3 -m unittest discover -s tests -v
+
+Validate a built rootfs:
+
+    sudo ./scripts/validate-rootfs.sh out/rootfs
+
+The validator checks common system files and, when it detects XFCE, also checks the session launcher, LightDM and wallpaper autostart integration.
 
 ## Important limitations
 
 - No Chromebook kernel is built or bundled yet.
 - No Tarkin device tree is bundled yet.
 - No verified Chromebook boot image or partition layout is produced.
-- The root filesystem has not been tested on the physical Chromebook.
+- Neither rootfs profile has been tested on the physical Chromebook.
+- The generic Xorg framebuffer package in the optional profile is experimental and is not a substitute for a supported MT8189 display pipeline.
 - Do not write this directory or any future image to the Chromebook's internal storage until the board boot chain and recovery plan have been independently validated.
-
-## Validation
-
-Run the Python unit tests with:
-
-```sh
-python3 -m unittest discover -s tests -v
-```
