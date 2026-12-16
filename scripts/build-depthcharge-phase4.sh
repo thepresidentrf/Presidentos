@@ -59,6 +59,33 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
 #endif
 HEADER
 
+# GCC 13 can conservatively warn that kstart is uninitialized when the
+# KASLR range helper returns zero slots. In that case the value is not read.
+# Initialize the two locals in this temporary checkout only; this does not
+# change the positive-slot path and is not committed to upstream Depthcharge.
+python3 - "$DEPTHCHARGE_ROOT/src/arch/arm/boot64.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+start = text.index("static void pick_kaslr_slot")
+end = text.index("\nstatic void *get_kernel_reloc_random_addr", start)
+section = text[start:end]
+old = "uint64_t kstart, kstart_last;"
+if section.count(old) != 1:
+    raise SystemExit("Expected one KASLR local declaration in pick_kaslr_slot")
+section = section.replace(old, "uint64_t kstart = 0, kstart_last = 0;", 1)
+path.write_text(text[:start] + section + text[end:], encoding="utf-8")
+PY
+cat > "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
+Temporary CI-only compile compatibility adjustment:
+- src/arch/arm/boot64.c: initialize kstart and kstart_last in
+  pick_kaslr_slot() to avoid GCC 13 -Werror=maybe-uninitialized.
+The values are used only when get_kaslr_range() reports at least one slot,
+which is the path that initializes both outputs. No source change is committed
+to the PRESIDENTOS or upstream Depthcharge repository.
+PATCH
+
 BUILD_DIR="$WORK_DIR/build"
 mkdir -p "$BUILD_DIR"
 VENV="$WORK_DIR/kconfig-venv"
