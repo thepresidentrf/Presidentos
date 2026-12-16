@@ -1,0 +1,52 @@
+# Phase 3 — build libpayload for ARM64
+
+## Objective
+
+Turn the Phase 1 configuration into a real ARM64 libpayload static library
+and an isolated installation tree that can be consumed by the next build
+stage. This is a build-host operation only.
+
+## Pinned inputs
+
+- Coreboot source revision: `42bf1935ff55dd10da1d54091489e923b07c971c`
+- PRESIDENTOS config: `boot/libpayload/presidentos-tarkin_defconfig`
+- Cross compiler prefix: `aarch64-linux-gnu-`
+- Required coreboot submodule: `3rdparty/vboot`
+
+## Build
+
+On an Ubuntu/Debian ARM64-capable cross-build host:
+
+```sh
+sudo apt-get update
+sudo apt-get install -y git build-essential flex bison libncurses-dev \
+  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu python3
+git clone https://github.com/coreboot/coreboot.git coreboot
+git -C coreboot checkout 42bf1935ff55dd10da1d54091489e923b07c971c
+git -C coreboot submodule update --init 3rdparty/vboot
+bash scripts/build-libpayload-phase3.sh coreboot
+```
+
+The script verifies the exact source revision and vboot submodule, refuses
+to overwrite an existing output or configuration, generates the Phase 1
+defconfig, builds libpayload, installs it under a staging directory, checks
+that the archive contains AArch64 objects, and records SHA-256 checksums.
+
+## CI artifact
+
+The Phase 3 workflow uploads:
+- `libpayload-arm64-install.tar.gz` — isolated libpayload installation.
+- `libpayload.config` — resolved build configuration.
+- `coreboot-source-commit.txt` and `cross-compiler-prefix.txt`.
+- `SHA256SUMS` — checksums for provenance files.
+
+## Completion boundary
+
+Phase 3 succeeds when the ARM64 libpayload library builds, the staged
+installation contains the required headers, linker script and compiler
+wrapper, and the archive is confirmed to contain AArch64 objects.
+
+This is not a Depthcharge binary, coreboot firmware image, Chromebook boot
+image, or hardware boot test. Nothing is flashed and no Chromebook storage
+or firmware is modified. The generated library is an intermediate build
+artifact, not a standalone bootloader.
