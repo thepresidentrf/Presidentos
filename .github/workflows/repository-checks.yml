@@ -1,20 +1,50 @@
-name: Repository foundation checks
+name: PRESIDENTOS validation and ARM64 build
 
 on:
   push:
     branches:
       - "**"
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  foundation:
-    name: Check required project documentation
+  checks:
+    name: Repository and Python checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Validate foundation files
         run: bash scripts/check-foundation.sh
+      - name: Check shell syntax
+        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh
+      - name: Check Python syntax
+        run: python3 -m py_compile system/first-config/first_config.py tests/test_first_config.py
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+  build-arm64-rootfs:
+    name: Build Debian ARM64 root filesystem
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install cross-architecture build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support
+      - name: Build ARM64 root filesystem
+        run: sudo ./scripts/build-rootfs.sh
+      - name: Archive root filesystem tree
+        run: sudo tar -C out -czf presidentos-rootfs-arm64.tar.gz rootfs
+      - name: Upload root filesystem artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-rootfs-arm64
+          path: presidentos-rootfs-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
