@@ -88,15 +88,16 @@ These changes exist only in the temporary CI checkout. They are not committed
 to PRESIDENTOS or upstream Depthcharge and are not intended for deployment.
 PATCH
 
-# Some pinned Depthcharge drivers use container_of() without a direct
-# definition in their include graph. Add a compile-only fallback to the
-# affected temporary C files; never modify tracked PRESIDENTOS source.
+# Some pinned Depthcharge drivers use container_of() without directly
+# including its commonlib definition. Include the canonical helper first,
+# then retain a guarded fallback for unusual include configurations.
 python3 - "$DEPTHCHARGE_ROOT/src" <<'PY'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
 changed = []
-fallback = """#include <stddef.h>
+fallback = """#include <commonlib/helpers.h>
+#include <stddef.h>
 #ifndef container_of
 #define container_of(ptr, type, member) \\
     ((type *)((char *)(ptr) - offsetof(type, member)))
