@@ -31,13 +31,21 @@ The series is based on the same linux-next snapshot and lists these prerequisite
 - MT8189 USB controller support.
 - MediaTek XHCI ports-binding correction (explicitly noted as needed although not listed as a formal prerequisite).
 
+The v4 series describes SoC enablement for CPU, system/base clocks, SPMI/regulators, power domains (excluding multimedia/graphics), UART, eMMC/SD, watchdog, timer, efuse/socinfo, ADC, PCIe, Ethernet, SPI, CAN and USB controllers.
+
 The v4 cover letter says the system/base clock-controller and Ethernet prerequisites had been removed because they were already present in its linux-next base. This must be checked against the exact source tree before integration.
+
+### USB / Type-C distinction
+
+The Genio v4 SoC description adds XHCI, SSUSB and USB PHY nodes. Its common Genio EVK DTS enables selected Type-C and internal ports, but specifically does not fully enable Type-C port 0 because that requires MT6375 PMIC support not yet available upstream at the time of posting.
+
+This is not equivalent to Chromebook USB support. The Tarkin board series explicitly leaves Chromebook USB controller enablement out. Do not copy Genio EVK connector routing or assume its Type-C configuration matches Tarkin.
 
 The Genio EVK board files are not Tarkin board files. The EVK's PCIe/M.2 Wi-Fi, USB connectors, audio jacks and display connectors do not establish that the Chromebook's corresponding devices work.
 
 ## Tarkin hardware scope in the submitted DTS
 
-The board description includes the MT8189/MT6359 platform, debug UART, eMMC, SD slot, EC over SPI, Cr50 TPM, battery/regulator rails, trackpad probing and Type-C connector description.
+The board description includes the MT8189/MT6359 platform, debug UART, eMMC, SD slot, EC over SPI, Cr50 TPM, battery/regulator rails, trackpad probing and Type-C-related board description.
 
 The board patch explicitly leaves internal display/panel, GPU, audio, Chromebook USB controller enablement, UFS and PCIe out pending SoC-side support. Keep these marked unsupported until a complete dependency chain is verified.
 
@@ -47,7 +55,7 @@ The board patch explicitly leaves internal display/panel, GPU, audio, Chromebook
 - Synthetic unit tests validate that audit's pass/fail behavior.
 - The audit is not a kernel build, DTB build, schema validation or hardware test.
 - No upstream kernel source tree or patch queue has yet been imported into the PRESIDENTOS build.
-- The current CI repository/Python checks passed at commit `be0e5519087c16a8f6ab3ddb0918e6c3b8084552`.
+- The repository/Python checks passed at commit `be0e5519087c16a8f6ab3ddb0918e6c3b8084552`.
 - The minimal and XFCE rootfs jobs in that same workflow run were cancelled before validation; they need a fresh run.
 
 ## Next gates
