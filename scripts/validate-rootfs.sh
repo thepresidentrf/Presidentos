@@ -25,6 +25,9 @@ check_file usr/lib/presidentos/first_config.py
 check_exists etc/presidentos/first-boot-pending
 check_file etc/presidentos-release
 check_file etc/issue
+check_file etc/presidentos/wallpaper.conf
+check_file usr/share/backgrounds/presidentos/elysee.jpg
+check_file usr/share/doc/presidentos/wallpaper-attribution.md
 check_file usr/bin/python3
 check_file usr/bin/systemctl
 check_file usr/sbin/useradd
