@@ -37,7 +37,7 @@ The builder downloads the Élysée garden-façade photograph from Wikimedia Comm
 
 ## First boot
 
-The root filesystem enables a systemd first-boot service on tty1. It collects language, time zone, keyboard layout, hostname and a local user account. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The system password policy stores only the protected hash in `/etc/shadow`.
+The root filesystem enables a systemd first-boot service on tty1. The service is ordered before `getty@tty1.service`, uses the tty directly for interactive input, and blocks the normal tty1 login until setup is complete. It collects language, time zone, keyboard layout, hostname and a local user account. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The system password policy stores only the protected hash in `/etc/shadow`.
 
 NetworkManager is enabled. The first-boot flow can open `nmtui` when available.
 
@@ -53,7 +53,7 @@ Validate a built rootfs:
 
     sudo ./scripts/validate-rootfs.sh out/rootfs
 
-The validator checks common system files and, when it detects XFCE, also checks the session launcher, LightDM and wallpaper autostart integration.
+The validator checks common system files, the First Config service's one-shot mode and tty1 ordering, and, when it detects XFCE, the session launcher, LightDM and wallpaper autostart integration. Unit tests include negative cases for incorrect First Config terminal settings.
 
 ## Important limitations
 
