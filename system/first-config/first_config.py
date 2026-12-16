@@ -47,7 +47,7 @@ def valid_hostname(value: str) -> bool:
 
 def valid_password(value: str) -> bool:
     """Reject line separators so a password cannot add extra chpasswd records."""
-    return len(value) >= 10 and not any(char in value for char in ("\\n", "\\r", "\\0"))
+    return len(value) >= 10 and not any(char in value for char in ("\n", "\r", "\0"))
 
 
 def configure_locale(locale: str) -> None:
@@ -115,8 +115,13 @@ def create_user() -> None:
         "--groups", "sudo,audio,video,plugdev", username,
     ])
     # chpasswd applies the system's configured hashing policy and stores only
-    # the protected password hash in /etc/shadow.
-    run(["chpasswd"], input_text=f"{username}:{password}\n")
+    # the protected password hash in /etc/shadow. If it fails, remove the
+    # newly-created account so First Config can be safely retried.
+    try:
+        run(["chpasswd"], input_text=f"{username}:{password}\n")
+    except subprocess.CalledProcessError:
+        subprocess.run(["userdel", "--remove", username], check=False)
+        raise
     del password, confirmation
     print(f"Local account '{username}' created.")
 
