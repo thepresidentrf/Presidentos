@@ -25,9 +25,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SOURCE_DIR: ${{ runner.temp }}/presidentos-linux
-      PATCH_DIR: ${{ runner.temp }}/presidentos-patches
-      BUILD_DIR: ${{ runner.temp }}/presidentos-kernel-build
       CROSS_COMPILE: aarch64-linux-gnu-
       JOBS: "2"
     steps:
@@ -40,13 +37,13 @@ jobs:
       - name: Add b4 to PATH
         run: echo "${{ runner.temp }}/b4-venv/bin" >> "$GITHUB_PATH"
       - name: Fetch exact linux-next baseline
-        run: bash scripts/prepare-kernel-baseline.sh "$SOURCE_DIR"
+        run: bash scripts/prepare-kernel-baseline.sh "$RUNNER_TEMP/presidentos-linux"
       - name: Integrate MT8189 and Tarkin patch series
-        run: bash scripts/integrate-kernel-patches.sh "$SOURCE_DIR/linux-next" "$PATCH_DIR"
+        run: bash scripts/integrate-kernel-patches.sh "$RUNNER_TEMP/presidentos-linux/linux-next" "$RUNNER_TEMP/presidentos-patches"
       - name: Build ARM64 Image, modules, and Tarkin DTB
-        run: bash scripts/build-kernel-tarkin.sh "$SOURCE_DIR/linux-next" "$BUILD_DIR"
+        run: bash scripts/build-kernel-tarkin.sh "$RUNNER_TEMP/presidentos-linux/linux-next" "$RUNNER_TEMP/presidentos-kernel-build"
       - name: Package modules
-        run: tar -C "$BUILD_DIR" -czf "$BUILD_DIR/modules-root.tar.gz" modules-root
+        run: tar -C "$RUNNER_TEMP/presidentos-kernel-build" -czf "$RUNNER_TEMP/presidentos-kernel-build/modules-root.tar.gz" modules-root
       - name: Upload kernel build artifacts
         uses: actions/upload-artifact@v4
         with:
