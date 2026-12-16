@@ -34,7 +34,7 @@ def ask_choice(prompt: str, choices: dict[str, str], default: str) -> str:
 
 
 def valid_username(value: str) -> bool:
-    return bool(re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}\$?", value))
+    return bool(re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", value))
 
 
 def valid_hostname(value: str) -> bool:
@@ -84,9 +84,14 @@ def create_user() -> None:
         else:
             break
 
-    run(["useradd", "--create-home", "--shell", "/bin/bash", "--groups", "sudo,audio,video,plugdev", username])
-    # chpasswd applies the system's configured password hashing policy and writes
-    # only the protected password hash to /etc/shadow.
+    for group in ("sudo", "audio", "video", "plugdev"):
+        subprocess.run(["groupadd", "--force", group], check=True)
+    run([
+        "useradd", "--create-home", "--shell", "/bin/bash",
+        "--groups", "sudo,audio,video,plugdev", username,
+    ])
+    # chpasswd applies the system's configured hashing policy and stores only
+    # the protected password hash in /etc/shadow.
     run(["chpasswd"], input_text=f"{username}:{password}\n")
     del password, confirmation
     print(f"Local account '{username}' created.")
@@ -101,15 +106,17 @@ def main() -> int:
         return 0
 
     print("\nPRESIDENTOS — First Config\n")
-    locale = ask_choice("Language:", {"1": "Français", "2": "English"}, "1")
-    locale_code = "fr_FR.UTF-8" if locale == "Français" else "en_US.UTF-8"
-    region = ask_choice(
+    language = ask_choice("Language:", {"1": "Français", "2": "English"}, "1")
+    locale_code = "fr_FR.UTF-8" if language == "Français" else "en_US.UTF-8"
+    timezone = ask_choice(
         "Time zone:",
         {"1": "Europe/Paris", "2": "Europe/London", "3": "UTC"},
         "1",
     )
-    layout = ask_choice("Keyboard layout:", {"1": "French (AZERTY)", "2": "US (QWERTY)"}, "1")
-    layout_code = "fr" if layout.startswith("French") else "us"
+    keyboard = ask_choice(
+        "Keyboard layout:", {"1": "French (AZERTY)", "2": "US (QWERTY)"}, "1"
+    )
+    layout_code = "fr" if keyboard.startswith("French") else "us"
 
     while True:
         hostname = input("Computer name [presidentos]: ").strip() or "presidentos"
@@ -119,17 +126,17 @@ def main() -> int:
 
     configure_locale(locale_code)
     configure_keyboard(layout_code)
-    run(["timedatectl", "set-timezone", region])
+    run(["timedatectl", "set-timezone", timezone])
     run(["hostnamectl", "set-hostname", hostname])
     create_user()
 
     print("\nNetwork setup")
     if shutil.which("nmtui"):
-        answer = input("Open the NetworkManager text setup now? [y/N]: ").strip().lower()
+        answer = input("Open NetworkManager text setup now? [y/N]: ").strip().lower()
         if answer in {"y", "yes", "o", "oui"}:
             subprocess.run(["nmtui"], check=False)
     else:
-        print("NetworkManager is installed; network setup can be completed after login.")
+        print("NetworkManager is installed; configure networking after login.")
 
     PENDING.unlink(missing_ok=True)
     print("\nSetup complete. Restart PRESIDENTOS to start your configured session.")
