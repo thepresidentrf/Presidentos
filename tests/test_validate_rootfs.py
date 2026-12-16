@@ -63,14 +63,18 @@ class RootfsValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("validation passed", result.stdout)
 
-
     def add_xfce_profile(self, root: Path) -> None:
         files = {
-            "usr/bin/startxfce4": "#!/bin/sh\\n",
-            "usr/sbin/lightdm": "#!/bin/sh\\n",
-            "etc/xdg/autostart/presidentos-wallpaper.desktop": "[Desktop Entry]\\n",
-            "usr/lib/presidentos/apply-wallpaper.sh": "#!/bin/sh\\n",
-            "etc/systemd/system/display-manager.service.d/presidentos-first-config.conf": "[Unit]\\nAfter=presidentos-first-config.service\\nRequires=presidentos-first-config.service\\n",
+            "usr/bin/startxfce4": "#!/bin/sh\n",
+            "usr/sbin/lightdm": "#!/bin/sh\n",
+            "etc/xdg/autostart/presidentos-wallpaper.desktop": "[Desktop Entry]\n",
+            "usr/lib/presidentos/apply-wallpaper.sh": "#!/bin/sh\n",
+            "etc/systemd/system/display-manager.service.d/presidentos-first-config.conf": (
+                "[Unit]\nAfter=presidentos-first-config.service\n"
+                "Requires=presidentos-first-config.service\n"
+            ),
+            "lib/systemd/system/lightdm.service": "[Unit]\nDescription=LightDM\n",
+            "lib/systemd/system/graphical.target": "[Unit]\nDescription=Graphical target\n",
         }
         for relative, content in files.items():
             path = root / relative
@@ -103,6 +107,27 @@ class RootfsValidatorTests(unittest.TestCase):
             result = self.run_validator(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("presidentos-first-config.conf", result.stderr)
+
+    def test_rejects_lightdm_without_first_config_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            self.add_xfce_profile(root)
+            dropin = root / "etc/systemd/system/display-manager.service.d/presidentos-first-config.conf"
+            dropin.write_text("[Unit]\nAfter=presidentos-first-config.service\n", encoding="utf-8")
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("does not require First Config", result.stderr)
+
+    def test_rejects_broken_display_manager_target(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            self.add_xfce_profile(root)
+            link = root / "etc/systemd/system/display-manager.service"
+            link.unlink()
+            link.symlink_to("/lib/systemd/system/missing.service")
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("does not target LightDM", result.stderr)
 
     def test_rejects_nonempty_machine_id(self):
         with tempfile.TemporaryDirectory() as temporary:
