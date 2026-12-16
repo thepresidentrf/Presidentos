@@ -203,7 +203,7 @@ class RootfsValidatorTests(unittest.TestCase):
                     key = invalid_line.split("=", 1)[0]
                     lines = [line for line in lines if not line.startswith(key + "=")]
                     lines.append(invalid_line)
-                    metadata.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+                    metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
                     result = self.run_validator(root)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(expected_error, result.stderr)
