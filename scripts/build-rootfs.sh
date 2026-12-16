@@ -41,6 +41,10 @@ install -D -m 0644 "$ROOT_DIR/system/first-config/presidentos-first-config.servi
   "$ROOTFS_DIR/etc/systemd/system/presidentos-first-config.service"
 install -D -m 0755 "$ROOT_DIR/system/first-config/first_config.py" \
   "$ROOTFS_DIR/usr/lib/presidentos/first_config.py"
+install -D -m 0644 "$ROOT_DIR/system/identity/presidentos-release" \
+  "$ROOTFS_DIR/etc/presidentos-release"
+install -D -m 0644 "$ROOT_DIR/system/identity/issue" \
+  "$ROOTFS_DIR/etc/issue"
 
 mkdir -p "$ROOTFS_DIR/etc/presidentos"
 printf '%s\n' "PRESIDENTOS" > "$ROOTFS_DIR/etc/hostname"
