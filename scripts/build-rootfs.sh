@@ -70,6 +70,11 @@ if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
   install -D -m 0755 "$ROOT_DIR/system/desktop/configure-session.sh" "$ROOTFS_DIR/usr/lib/presidentos/configure-session.sh"
   install -D -m 0644 "$ROOT_DIR/system/desktop/autostart/presidentos-session.desktop" "$ROOTFS_DIR/etc/xdg/autostart/presidentos-session.desktop"
   install -D -m 0644 "$ROOT_DIR/system/desktop/lightdm/presidentos-gtk-greeter.conf" "$ROOTFS_DIR/etc/lightdm/lightdm-gtk-greeter.conf.d/50-presidentos.conf"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/launchers/files.desktop" "$ROOTFS_DIR/etc/skel/Desktop/01-files.desktop"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/launchers/terminal.desktop" "$ROOTFS_DIR/etc/skel/Desktop/02-terminal.desktop"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/launchers/settings.desktop" "$ROOTFS_DIR/etc/skel/Desktop/03-settings.desktop"
+  install -D -m 0644 "$ROOT_DIR/system/desktop/launchers/applications.desktop" "$ROOTFS_DIR/etc/skel/Desktop/04-applications.desktop"
+  chmod 0755 "$ROOTFS_DIR/etc/skel/Desktop/"*.desktop
 fi
 
 printf '%s\n' "PRESIDENTOS" > "$ROOTFS_DIR/etc/hostname"

@@ -15,3 +15,7 @@ network-manager-gnome
 fonts-dejavu
 greybird-gtk-theme
 elementary-xfce-icon-theme
+xfce4-appfinder
+xfce4-taskmanager
+xfce4-pulseaudio-plugin
+pavucontrol
