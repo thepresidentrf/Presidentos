@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=PRESIDENTOS wallpaper setup
-Comment=Apply the default PRESIDENTOS desktop wallpaper
-Exec=/usr/lib/presidentos/apply-wallpaper.sh
-OnlyShowIn=XFCE;
-Terminal=false
-NoDisplay=true
-X-GNOME-Autostart-enabled=true

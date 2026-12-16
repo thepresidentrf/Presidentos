@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Applications
-Comment=Rechercher et lancer une application
-Exec=xfce4-appfinder
-Icon=system-search
-Terminal=false
-Categories=Utility;

@@ -63,7 +63,8 @@ if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", metadata.get("BUILD
 PY
 check_file etc/issue
 check_file etc/presidentos/wallpaper.conf
-check_file usr/share/backgrounds/presidentos/elysee.jpg
+check_file usr/share/backgrounds/presidentos/presidentos-logo-official.png
+grep -Fxq 'WALLPAPER=/usr/share/backgrounds/presidentos/presidentos-logo-official.png' "$ROOTFS_DIR/etc/presidentos/wallpaper.conf" || fail "wallpaper configuration does not select the official PRESIDENTOS logo"
 check_file usr/share/doc/presidentos/wallpaper-attribution.md
 check_file usr/bin/python3
 check_file usr/bin/systemctl

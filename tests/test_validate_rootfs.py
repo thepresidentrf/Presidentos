@@ -23,8 +23,8 @@ class RootfsValidatorTests(unittest.TestCase):
             "etc/presidentos-release": "NAME=PRESIDENTOS\n",
             "etc/presidentos/build-info": "PROJECT=PRESIDENTOS\nARCHITECTURE=arm64\nBASE_DISTRIBUTION=Debian\nDEBIAN_SUITE=trixie\nDESKTOP_PROFILE=minimal\nBUILD_COMMIT=unknown\nBUILD_DATE_UTC=2026-12-16T00:00:00Z\n",
             "etc/issue": "PRESIDENTOS\n",
-            "etc/presidentos/wallpaper.conf": "WALLPAPER=/usr/share/backgrounds/presidentos/elysee.jpg\n",
-            "usr/share/backgrounds/presidentos/elysee.jpg": "test-image-data\n",
+            "etc/presidentos/wallpaper.conf": "WALLPAPER=/usr/share/backgrounds/presidentos/presidentos-logo-official.png\n",
+            "usr/share/backgrounds/presidentos/presidentos-logo-official.png": "test-image-data\n",
             "usr/share/doc/presidentos/wallpaper-attribution.md": "Attribution\n",
             "usr/bin/python3": "placeholder\n",
             "usr/bin/systemctl": "placeholder\n",
@@ -178,10 +178,10 @@ class RootfsValidatorTests(unittest.TestCase):
     def test_rejects_missing_wallpaper(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = self.make_rootfs(Path(temporary))
-            (root / "usr/share/backgrounds/presidentos/elysee.jpg").unlink()
+            (root / "usr/share/backgrounds/presidentos/presidentos-logo-official.png").unlink()
             result = self.run_validator(root)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("elysee.jpg", result.stderr)
+            self.assertIn("presidentos-logo-official.png", result.stderr)
 
 
     def test_rejects_invalid_build_metadata_fields(self):
