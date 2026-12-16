@@ -37,7 +37,7 @@ jobs:
 
   build-arm64-rootfs:
     name: Build Debian ARM64 root filesystem
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -48,16 +48,16 @@ jobs:
           sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
       - name: Build ARM64 root filesystem
         env:
-          DESKTOP_PROFILE: ${{ inputs.desktop_profile }}
+          DESKTOP_PROFILE: ${{ inputs.desktop_profile || 'minimal' }}
         run: sudo --preserve-env=DESKTOP_PROFILE ./scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo ./scripts/validate-rootfs.sh out/rootfs
       - name: Archive root filesystem tree
-        run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ inputs.desktop_profile }}.tar.gz rootfs
+        run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}.tar.gz rootfs
       - name: Upload root filesystem artifact
         uses: actions/upload-artifact@v4
         with:
-          name: presidentos-rootfs-arm64-${{ inputs.desktop_profile }}
+          name: presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}
           path: presidentos-rootfs-arm64-${{ inputs.desktop_profile }}.tar.gz
           if-no-files-found: error
           retention-days: 7
