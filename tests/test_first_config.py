@@ -36,7 +36,7 @@ class FirstConfigValidationTests(unittest.TestCase):
         for value in ("long-enough-password", "0123456789"):
             with self.subTest(value=value):
                 self.assertTrue(module.valid_password(value))
-        for value in ("short", "012345678\\nother:password", "0123456789\\r", "0123456789\\0"):
+        for value in ("short", "012345678\nother:password", "0123456789\r", "0123456789\0"):
             with self.subTest(value=repr(value)):
                 self.assertFalse(module.valid_password(value))
 
@@ -56,7 +56,7 @@ class FirstConfigValidationTests(unittest.TestCase):
         ]))
         self.assertEqual(
             command_run.call_args_list[1],
-            call(["chpasswd"], input_text="testuser:long-password\\n"),
+            call(["chpasswd"], input_text="testuser:long-password\n"),
         )
 
     def test_failed_password_application_rolls_back_new_account(self):
@@ -78,7 +78,7 @@ class FirstConfigValidationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             hosts_file = Path(temporary) / "hosts"
             hosts_file.write_text(
-                "127.0.0.1 localhost\\n127.0.1.1 presidentos\\n::1 localhost ip6-localhost\\n",
+                "127.0.0.1 localhost\n127.0.1.1 presidentos\n::1 localhost ip6-localhost\n",
                 encoding="utf-8",
             )
             with patch.object(module, "HOSTS_FILE", hosts_file), patch.object(module, "run") as run:
@@ -86,16 +86,16 @@ class FirstConfigValidationTests(unittest.TestCase):
             run.assert_called_once_with(["hostnamectl", "set-hostname", "my-device"])
             self.assertEqual(
                 hosts_file.read_text(encoding="utf-8"),
-                "127.0.0.1 localhost\\n127.0.1.1\\tmy-device\\n::1 localhost ip6-localhost\\n",
+                "127.0.0.1 localhost\n127.0.1.1\tmy-device\n::1 localhost ip6-localhost\n",
             )
 
     def test_configure_hostname_adds_missing_hosts_entry(self):
         with tempfile.TemporaryDirectory() as temporary:
             hosts_file = Path(temporary) / "hosts"
-            hosts_file.write_text("127.0.0.1 localhost\\n", encoding="utf-8")
+            hosts_file.write_text("127.0.0.1 localhost\n", encoding="utf-8")
             with patch.object(module, "HOSTS_FILE", hosts_file), patch.object(module, "run"):
                 module.configure_hostname("president-laptop")
-            self.assertIn("127.0.1.1\\tpresident-laptop\\n", hosts_file.read_text(encoding="utf-8"))
+            self.assertIn("127.0.1.1\tpresident-laptop\n", hosts_file.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
