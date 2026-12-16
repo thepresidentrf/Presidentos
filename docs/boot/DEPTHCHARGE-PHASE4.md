@@ -49,3 +49,12 @@ This phase demonstrates that the source-level ARM64 build pipeline works.
 It does not generate Coreboot firmware, a Chromebook boot image, a real
 Tarkin static firmware configuration, or a hardware-tested bootloader.
 No device storage or firmware is modified.
+
+## libpayload dependency
+
+The Phase 3 libpayload configuration must enable `CONFIG_LP_GPL=y`.
+Depthcharge's MediaTek DSI power-off path uses Coreboot commonlib MIPI
+command parsing; libpayload includes and links that parser only with this
+option enabled. The option and its GPL-2.0 provenance are documented in
+`LIBPAYLOAD-PHASE3.md`.
+
