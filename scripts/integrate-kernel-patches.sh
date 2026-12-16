@@ -112,7 +112,7 @@ apply_series xhci-ports
 fetch_series mt8189-usb-v3 "20261210-mt8189-add-usb-support-v3-0-c013073fe561@collabora.com" 4
 apply_series mt8189-usb-v3
 
-fetch_series genio-mt8189-v4 "20251128-add-mediatek-genio-520-720-evk-v4-0-4f5a980f5f61@collabora.com" 3
+fetch_series genio-mt8189-v4 "20261211-add-mediatek-genio-520-720-evk-v4-0-4f5a980f5f61@collabora.com" 3
 apply_series genio-mt8189-v4
 
 fetch_series tarkin-skywalker-v2 "20261211133756.18950-1-sinha.aryan03@gmail.com" 3
