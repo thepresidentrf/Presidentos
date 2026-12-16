@@ -22,20 +22,22 @@ The third patch being applied to the ChromeOS for-next tree does not mean the Ta
 
 Public v4 series: https://lkml.iu.edu/2612.1/10291.html
 
-The series is based on the same linux-next snapshot and lists these prerequisites:
+The series is based on linux-next `next-20261210` and lists these prerequisites:
 
 - MT8189 pinmux macro header.
 - MT8189 timer binding.
 - MT8189 UART binding.
 - MT8189 XS-PHY binding.
-- MT8189 USB controller support.
+- MT8189 USB controller support (the cover letter names USB v2).
 - MediaTek XHCI ports-binding correction (explicitly noted as needed although not listed as a formal prerequisite).
 
 The v4 series describes SoC enablement for CPU, system/base clocks, SPMI/regulators, power domains (excluding multimedia/graphics), UART, eMMC/SD, watchdog, timer, efuse/socinfo, ADC, PCIe, Ethernet, SPI, CAN and USB controllers.
 
 The v4 cover letter says the system/base clock-controller and Ethernet prerequisites had been removed because they were already present in its linux-next base. This must be checked against the exact source tree before integration.
 
-### USB / Type-C distinction
+### USB / Type-C dependency caution
+
+A newer MT8189 USB v3 series was posted after the v2 series named by Genio v4. The v3 series is based on `next-20261209`, while Genio v4 uses `next-20261210`. It must not be substituted blindly: first verify its patch contents and whether it applies cleanly to the selected `next-20261210` base.
 
 The Genio v4 SoC description adds XHCI, SSUSB and USB PHY nodes. Its common Genio EVK DTS enables selected Type-C and internal ports, but specifically does not fully enable Type-C port 0 because that requires MT6375 PMIC support not yet available upstream at the time of posting.
 
@@ -60,7 +62,7 @@ The board patch explicitly leaves internal display/panel, GPU, audio, Chromebook
 
 ## Next gates
 
-1. Reconcile all prerequisites against the exact linux-next commit.
+1. Reconcile all prerequisites against the exact linux-next commit, including the USB v2/v3 base mismatch.
 2. Record the exact patch revisions and hashes, then import only a coherent series.
 3. Build the Tarkin DTB and validate its bindings against the selected kernel source.
 4. Create a minimal ARM64 kernel configuration only after the actual source tree is present.
