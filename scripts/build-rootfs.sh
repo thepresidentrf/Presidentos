@@ -28,7 +28,7 @@ fi
 
 BASE_PACKAGES="systemd,systemd-sysv,dbus,sudo,ca-certificates,locales,tzdata,console-setup,keyboard-configuration,network-manager,iproute2,iputils-ping,openssh-client,python3,python3-apt,bash-completion,nano,less,udev,kmod,passwd,login"
 if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
-  DESKTOP_PACKAGES="$(grep -Ev \"^[[:space:]]*(#|$)\" "$ROOT_DIR/system/desktop/packages.txt" | paste -sd, -)"
+  DESKTOP_PACKAGES="$(grep -Ev '^[[:space:]]*(#|$)' "$ROOT_DIR/system/desktop/packages.txt" | paste -sd, -)"
   [[ -n "$DESKTOP_PACKAGES" ]] || { echo "XFCE package manifest is empty." >&2; exit 1; }
   BASE_PACKAGES="$BASE_PACKAGES,$DESKTOP_PACKAGES"
 fi
