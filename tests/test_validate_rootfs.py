@@ -21,6 +21,7 @@ class RootfsValidatorTests(unittest.TestCase):
             "etc/systemd/system/presidentos-first-config.service": "[Unit]\nBefore=getty@tty1.service\n[Service]\nType=oneshot\nExecStart=/usr/bin/python3 /usr/lib/presidentos/first_config.py\nStandardInput=tty\nTTYPath=/dev/tty1\n",
             "usr/lib/presidentos/first_config.py": "#!/usr/bin/env python3\n",
             "etc/presidentos-release": "NAME=PRESIDENTOS\n",
+            "etc/presidentos/build-info": "PROJECT=PRESIDENTOS\nARCHITECTURE=arm64\nBASE_DISTRIBUTION=Debian\nDEBIAN_SUITE=trixie\nDESKTOP_PROFILE=minimal\nBUILD_COMMIT=unknown\nBUILD_DATE_UTC=2026-12-16T00:00:00Z\n",
             "etc/issue": "PRESIDENTOS\n",
             "etc/presidentos/wallpaper.conf": "WALLPAPER=/usr/share/backgrounds/presidentos/elysee.jpg\n",
             "usr/share/backgrounds/presidentos/elysee.jpg": "test-image-data\n",
@@ -181,6 +182,22 @@ class RootfsValidatorTests(unittest.TestCase):
             result = self.run_validator(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("elysee.jpg", result.stderr)
+
+
+    def test_rejects_invalid_build_profile_metadata(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            metadata = root / "etc/presidentos/build-info"
+            metadata.write_text(
+                "PROJECT=PRESIDENTOS\nARCHITECTURE=arm64\n"
+                "BASE_DISTRIBUTION=Debian\nDEBIAN_SUITE=trixie\n"
+                "DESKTOP_PROFILE=unknown\nBUILD_COMMIT=unknown\n"
+                "BUILD_DATE_UTC=2026-12-16T00:00:00Z\n",
+                encoding="utf-8",
+            )
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("valid desktop profile", result.stderr)
 
 
 if __name__ == "__main__":
