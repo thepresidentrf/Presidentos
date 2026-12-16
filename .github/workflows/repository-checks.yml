@@ -20,7 +20,7 @@ jobs:
       - name: Validate foundation files
         run: bash scripts/check-foundation.sh
       - name: Check shell syntax
-        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh
+        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh
       - name: Check Python syntax
         run: python3 -m py_compile system/first-config/first_config.py tests/test_first_config.py
       - name: Run unit tests
@@ -39,6 +39,8 @@ jobs:
           sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support
       - name: Build ARM64 root filesystem
         run: sudo ./scripts/build-rootfs.sh
+      - name: Validate root filesystem
+        run: sudo ./scripts/validate-rootfs.sh out/rootfs
       - name: Archive root filesystem tree
         run: sudo tar -C out -czf presidentos-rootfs-arm64.tar.gz rootfs
       - name: Upload root filesystem artifact
