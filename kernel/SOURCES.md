@@ -12,14 +12,18 @@
 | Tarkin / Skywalker board support | v2 series, posted 2026-12-11; submitted for review |
 | Genio 520/720 MT8189 work | v4 series, posted against the same linux-next snapshot; submitted for review |
 | Stable kernel tag selected for PRESIDENTOS | **Not selected** |
-| Exact source commit pinned | `0caf783ff13f7742f816097f9beab830026a5983` (`next-20261210`) |
+| Exact source commit pinned | `0caf783ff13f7742f816097f9beab830026a5983` (`next-20261210`) |\n| Annotated tag object | `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74` |
 | Complete Chromebook boot support established | **No** |
 
 ## Pinned baseline
 
-The tag `next-20261210` resolves to commit `0caf783ff13f7742f816097f9beab830026a5983`. This is the reproducible integration baseline named by the submitted Genio v4 and Tarkin v2 series; it is **not** a claim that those series are already merged into that commit. The baseline is recorded for later source acquisition and patch review. Any patch import must record its exact message-id, revision, prerequisites, and content hash before application.
+The annotated tag `next-20261210` (tag object `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74`) resolves to commit `0caf783ff13f7742f816097f9beab830026a5983`. This is the reproducible integration baseline named by the submitted Genio v4 and Tarkin v2 series; it is **not** a claim that those series are already merged into that commit. The baseline is recorded for later source acquisition and patch review. Any patch import must record its exact message-id, revision, prerequisites, and content hash before application.
 
 ## Public series to track
+
+- Tarkin / Skywalker board support is a three-patch v2 series. Its cover letter reports testing on an ASUS CM1405; that is useful evidence but does not independently validate every CM1406 SKU or this project's exact device. The series adds the compatible binding, common Skywalker/Tarkin DTS files, and ChromeOS trackpad probing.
+- Genio v4 supplies a reusable MT8189 SoC foundation, but it is written for Genio EVK boards. Its cover letter lists the pinmux, timer, UART, XS-PHY, USB controller and XHCI binding work as prerequisites or required companion work. The series explicitly excludes multimedia/graphics power domains and has a Type-C limitation tied to missing MT6375 PMIC support.
+
 
 - Tarkin / Skywalker device-tree series: https://lore-kernel.gnuweeb.org/linux-mediatek/20261211133756.18950-4-sinha.aryan03%40gmail.com/T/
 - Tarkin board patch discussion: https://lkml.iu.edu/2612.1/10730.html
