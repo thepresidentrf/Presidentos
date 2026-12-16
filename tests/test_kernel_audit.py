@@ -15,9 +15,18 @@ class KernelAuditTests(unittest.TestCase):
         (root / "Makefile").write_text("VERSION = 6\n")
         (root / "arch/arm64").mkdir(exist_ok=True)
         (dts / "mt8189.dtsi").write_text("/ { };\n")
-        (dts / "mt8189-skywalker.dtsi").write_text("/ { };\n")
+        (dts / "mt6359.dtsi").write_text("/ { };\n")
+        (dts / "mt8189-pinfunc.h").write_text("#define PINMUX_TEST 1\n")
+        (dts / "mt8189-skywalker.dtsi").write_text(
+            '#include "mt8189.dtsi"\n'
+            '#include "mt6359.dtsi"\n'
+            '#include "mt8189-pinfunc.h"\n'
+            "/ { };\n"
+        )
         (dts / "mt8189-skywalker-tarkin.dts").write_text(
-            '#include "mt8189-skywalker.dtsi"\n/ { compatible = "google,tarkin"; };\n'
+            '#include "mt8189-skywalker.dtsi"\n'
+            '/ { model = "Google Tarkin board"; '
+            'compatible = "google,tarkin", "mediatek,mt8189"; };\n'
         )
         (dts / "Makefile").write_text(
             "dtb-$(CONFIG_ARCH_MEDIATEK) += mt8189-skywalker-tarkin.dtb\n"
@@ -55,7 +64,25 @@ class KernelAuditTests(unittest.TestCase):
             (dts / "mt8189-skywalker-tarkin.dts").write_text("/ { };\n")
             result = self.run_audit(root)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("google,tarkin", result.stderr)
+            self.assertIn("Tarkin board compatible string", result.stderr)
+
+    def test_rejects_missing_pinmux_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dts = self.make_tree(root)
+            (dts / "mt8189-pinfunc.h").unlink()
+            result = self.run_audit(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("mt8189-pinfunc.h", result.stderr)
+
+    def test_rejects_broken_skywalker_include_chain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            dts = self.make_tree(root)
+            (dts / "mt8189-skywalker.dtsi").write_text('/include/ "mt8189.dtsi"\n')
+            result = self.run_audit(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("does not include the MT8189 SoC description", result.stderr)
 
 
 if __name__ == "__main__":
