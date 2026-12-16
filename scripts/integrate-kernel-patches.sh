@@ -25,6 +25,11 @@ actual="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
 [[ "$actual" == "$BASELINE" ]] || fail "unexpected kernel base: expected $BASELINE, got $actual"
 [[ -z "$(git -C "$SOURCE_DIR" status --porcelain)" ]] || fail "kernel source tree must be clean before patch integration"
 
+# git am creates commits in the temporary upstream checkout; define an explicit
+# local identity so CI runners do not depend on host-level Git configuration.
+git -C "$SOURCE_DIR" config user.name "PRESIDENTOS Kernel Integration"
+git -C "$SOURCE_DIR" config user.email "presidentos-kernel-integration@users.noreply.github.com"
+
 git -C "$SOURCE_DIR" switch -c presidentos/tarkin-kernel-integration
 REPORT="$PATCH_DIR/PATCH-APPLICATION-REPORT.txt"
 : > "$REPORT"
