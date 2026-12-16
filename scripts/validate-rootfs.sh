@@ -46,10 +46,33 @@ if [[ -x "$ROOTFS_DIR/usr/bin/startxfce4" ]]; then
   check_file usr/sbin/lightdm
   check_file etc/xdg/autostart/presidentos-wallpaper.desktop
   check_file usr/lib/presidentos/apply-wallpaper.sh
-  [[ -L "$ROOTFS_DIR/etc/systemd/system/display-manager.service" ]] || fail "XFCE profile has no enabled display manager"
+
+  DISPLAY_MANAGER="$ROOTFS_DIR/etc/systemd/system/display-manager.service"
+  [[ -L "$DISPLAY_MANAGER" ]] || fail "XFCE profile has no enabled display manager"
+  DISPLAY_MANAGER_TARGET="$(readlink "$DISPLAY_MANAGER")"
+  case "$DISPLAY_MANAGER_TARGET" in
+    /lib/systemd/system/lightdm.service|/usr/lib/systemd/system/lightdm.service)
+      ;;
+    *) fail "display-manager.service does not target LightDM: $DISPLAY_MANAGER_TARGET" ;;
+  esac
+  [[ -f "$ROOTFS_DIR$DISPLAY_MANAGER_TARGET" ]] || fail "LightDM systemd unit target is missing: $DISPLAY_MANAGER_TARGET"
+
+  DROPIN="$ROOTFS_DIR/etc/systemd/system/display-manager.service.d/presidentos-first-config.conf"
   check_file etc/systemd/system/display-manager.service.d/presidentos-first-config.conf
-  [[ -L "$ROOTFS_DIR/etc/systemd/system/default.target" ]] || fail "XFCE profile does not default to graphical.target"
-  echo "OK: optional XFCE profile is internally present"
+  grep -Fxq 'After=presidentos-first-config.service' "$DROPIN" || fail "LightDM is not ordered after First Config"
+  grep -Fxq 'Requires=presidentos-first-config.service' "$DROPIN" || fail "LightDM does not require First Config"
+
+  DEFAULT_TARGET="$ROOTFS_DIR/etc/systemd/system/default.target"
+  [[ -L "$DEFAULT_TARGET" ]] || fail "XFCE profile does not default to graphical.target"
+  DEFAULT_TARGET_VALUE="$(readlink "$DEFAULT_TARGET")"
+  case "$DEFAULT_TARGET_VALUE" in
+    /lib/systemd/system/graphical.target|/usr/lib/systemd/system/graphical.target)
+      ;;
+    *) fail "default.target does not target graphical.target: $DEFAULT_TARGET_VALUE" ;;
+  esac
+  [[ -f "$ROOTFS_DIR$DEFAULT_TARGET_VALUE" ]] || fail "graphical.target systemd unit is missing"
+
+  echo "OK: optional XFCE profile and first-boot ordering are internally present"
 fi
 
 echo "Root filesystem structural validation passed."
