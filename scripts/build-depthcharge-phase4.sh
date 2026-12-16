@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COREBOOT_PIN="42bf1935ff55dd10da1d54091489e923b07c971c"
+DEPTHCHARGE_PIN="092fd201fa49e5e1dd52afd9b58c574889ef77b1"
+EC_PIN="6176b02273789f262bcc32dfe5a30b1dad2b9451"
+COREBOOT_ROOT="${1:-}"
+DEPTHCHARGE_ROOT="${2:-}"
+EC_ROOT="${3:-}"
+OUTPUT_DIR="${PRESIDENTOS_OUTPUT_DIR:-$ROOT/out/depthcharge-phase4}"
+WORK_DIR="${PRESIDENTOS_WORK_DIR:-$ROOT/out/depthcharge-phase4-work}"
+JOBS="${PRESIDENTOS_BUILD_JOBS:-2}"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+[[ -d "$COREBOOT_ROOT" && -d "$DEPTHCHARGE_ROOT" && -d "$EC_ROOT" ]] || fail "Usage: $0 COREBOOT_TREE DEPTHCHARGE_TREE CHROME_EC_TREE"
+[[ ! -e "$OUTPUT_DIR" && ! -e "$WORK_DIR" ]] || fail "Refusing to overwrite an existing output or work directory."
+[[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || fail "PRESIDENTOS_BUILD_JOBS must be a positive integer."
+[[ "$(git -C "$COREBOOT_ROOT" rev-parse HEAD)" == "$COREBOOT_PIN" ]] || fail "Unexpected coreboot source revision."
+[[ "$(git -C "$DEPTHCHARGE_ROOT" rev-parse HEAD)" == "$DEPTHCHARGE_PIN" ]] || fail "Unexpected Depthcharge source revision."
+[[ "$(git -C "$EC_ROOT" rev-parse HEAD)" == "$EC_PIN" ]] || fail "Unexpected Chrome EC headers revision."
+[[ -s "$EC_ROOT/include/ec_commands.h" ]] || fail "Pinned Chrome EC headers are missing include/ec_commands.h."
+
+mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
+LP_OUTPUT="$WORK_DIR/libpayload"
+PRESIDENTOS_OUTPUT_DIR="$LP_OUTPUT" PRESIDENTOS_BUILD_JOBS="$JOBS" \
+  bash "$ROOT/scripts/build-libpayload-phase3.sh" "$COREBOOT_ROOT"
+LIBPAYLOAD_DIR="$LP_OUTPUT/stage/libpayload"
+[[ -s "$LIBPAYLOAD_DIR/lib/libpayload.a" && -s "$LIBPAYLOAD_DIR/libpayload.config" ]] || fail "Phase 3 libpayload install is incomplete."
+
+CONFIG_DIR="$WORK_DIR/depthcharge-phase2"
+python3 "$ROOT/scripts/prepare-depthcharge-phase2.py" "$DEPTHCHARGE_ROOT" --output "$CONFIG_DIR"
+MERGED_CONFIG="$CONFIG_DIR/depthcharge-tarkin.config"
+
+# This header is deliberately synthetic and is used only to test compilation.
+# Coreboot has not yet generated the real Tarkin static firmware configuration.
+cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
+/*
+ * PRESIDENTOS COMPILE-ONLY PLACEHOLDER.
+ * NOT a hardware configuration. Never use this header for deployment.
+ * All FW_CONFIG probes intentionally evaluate false.
+ */
+#ifndef PRESIDENTOS_STATIC_FW_CONFIG_H
+#define PRESIDENTOS_STATIC_FW_CONFIG_H
+#include <stdint.h>
+#define UNDEFINED_FW_CONFIG UINT64_MAX
+#define FW_CONFIG_FIELD_AUDIO_AMP_NAME 0
+#define FW_CONFIG_FIELD_AUDIO_AMP_MASK 0ULL
+#define FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_NAME 0
+#define FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_VALUE 1ULL
+#define FW_CONFIG_FIELD_STORAGE_NAME 0
+#define FW_CONFIG_FIELD_STORAGE_MASK 0ULL
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_EMMC_NAME 0
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_EMMC_VALUE 1ULL
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS2X_NAME 0
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS2X_VALUE 1ULL
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_NAME 0
+#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_VALUE 1ULL
+#endif
+HEADER
+
+BUILD_DIR="$WORK_DIR/build"
+mkdir -p "$BUILD_DIR"
+VENV="$WORK_DIR/kconfig-venv"
+python3 -m venv "$VENV"
+"$VENV/bin/python" -m pip install --disable-pip-version-check 'kconfiglib==14.1.0'
+export PATH="$VENV/bin:$PATH"
+
+echo "Resolving Depthcharge Kconfig for Skywalker/Tarkin..."
+make -C "$DEPTHCHARGE_ROOT" defconfig \
+  obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
+  KBUILD_DEFCONFIG="$MERGED_CONFIG"
+
+for setting in \
+  'CONFIG_ARCH_ARM_V8=y' \
+  'CONFIG_BOARD_DIR="skywalker"' \
+  'CONFIG_DRIVER_EC_TPS6699X=y' \
+  'CONFIG_DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V30=y' \
+  'CONFIG_USE_PANEL_BOE_NV140FHM=y'; do
+  grep -Fxq "$setting" "$BUILD_DIR/.config" || fail "Resolved Depthcharge config is missing $setting"
+done
+
+echo "Compiling Depthcharge ARM64 (compile-validation only)..."
+make -C "$DEPTHCHARGE_ROOT" -j"$JOBS" V=1 depthcharge \
+  obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
+  LIBPAYLOAD_DIR="$LIBPAYLOAD_DIR" \
+  EC_HEADERS="$EC_ROOT/include" \
+  COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include"
+
+BINARY="$BUILD_DIR/depthcharge"
+[[ -s "$BINARY" ]] || fail "Depthcharge target did not produce the expected binary."
+if ! aarch64-linux-gnu-readelf -h "$BINARY" | grep -Eq 'Machine:.*AArch64'; then
+  fail "Depthcharge output is not an AArch64 ELF."
+fi
+
+cp "$BINARY" "$OUTPUT_DIR/depthcharge-compile-validation.elf"
+cp "$BUILD_DIR/.config" "$OUTPUT_DIR/depthcharge-tarkin.resolved.config"
+cp "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" "$OUTPUT_DIR/static_fw_config.placeholder.h"
+printf '%s\n' "$COREBOOT_PIN" > "$OUTPUT_DIR/coreboot-source-commit.txt"
+printf '%s\n' "$DEPTHCHARGE_PIN" > "$OUTPUT_DIR/depthcharge-source-commit.txt"
+printf '%s\n' "$EC_PIN" > "$OUTPUT_DIR/chrome-ec-headers-commit.txt"
+cat > "$OUTPUT_DIR/BUILD-STATUS.txt" <<'STATUS'
+COMPILE VALIDATION ONLY — NOT FOR DEPLOYMENT OR DEVICE TESTING.
+The static_fw_config.h used for this build is a synthetic compile-only placeholder.
+A real Tarkin static firmware configuration must be generated from the matching
+Coreboot board configuration before any boot image or hardware validation.
+No firmware image was produced, no Chromebook was modified, and nothing was flashed.
+STATUS
+(
+  cd "$OUTPUT_DIR"
+  sha256sum depthcharge-compile-validation.elf depthcharge-tarkin.resolved.config \
+    static_fw_config.placeholder.h coreboot-source-commit.txt \
+    depthcharge-source-commit.txt chrome-ec-headers-commit.txt BUILD-STATUS.txt > SHA256SUMS
+)
+echo "Depthcharge ARM64 compile-validation succeeded."
+echo "This artifact is explicitly non-deployable until real Tarkin static firmware config is integrated."
