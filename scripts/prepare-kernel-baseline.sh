@@ -30,8 +30,10 @@ fi
 mkdir -p "$OUT_DIR"
 SOURCE_DIR="$OUT_DIR/linux-next"
 echo "Fetching linux-next baseline $BASELINE_NAME"
-git clone --filter=blob:none --no-checkout --no-tags "$BASELINE_URL" "$SOURCE_DIR"
-git -C "$SOURCE_DIR" fetch --depth=1 origin "$BASELINE_REF"
+mkdir -p "$SOURCE_DIR"
+git -C "$SOURCE_DIR" init
+git -C "$SOURCE_DIR" remote add origin "$BASELINE_URL"
+git -C "$SOURCE_DIR" fetch --depth=1 --filter=blob:none origin "$BASELINE_REF"
 git -C "$SOURCE_DIR" checkout --detach FETCH_HEAD
 
 actual="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
