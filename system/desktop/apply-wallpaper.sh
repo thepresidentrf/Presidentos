@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-WALLPAPER="/usr/share/backgrounds/presidentos/elysee.jpg"
+WALLPAPER="${PRESIDENTOS_WALLPAPER:-/usr/share/backgrounds/presidentos/elysee.jpg}"
 
 if [[ ! -r "$WALLPAPER" ]]; then
   logger -t presidentos-wallpaper "Wallpaper missing or unreadable: $WALLPAPER" || true
