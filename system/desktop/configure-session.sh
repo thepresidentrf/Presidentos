@@ -47,7 +47,7 @@ set_value xfce4-panel /plugins/plugin-2/show-handle bool false
 set_value xfce4-panel /plugins/plugin-2/grouping int 1
 set_value xfce4-panel /plugins/plugin-3/expand bool true
 set_value xfce4-panel /plugins/plugin-3/style int 0
-set_value xfce4-panel /plugins/plugin-5/ digital-format string "%H:%M"
+set_value xfce4-panel /plugins/plugin-5/digital-format string "%H:%M"
 
 # Keep a practical workspace layout.
 set_value xfwm4 /general/workspace_count int 2
