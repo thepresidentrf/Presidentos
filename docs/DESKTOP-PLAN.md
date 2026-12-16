@@ -11,7 +11,18 @@ The desktop target is **XFCE on X11**, installed as a distinct layer above the D
 Reasons:
 - XFCE is comparatively lightweight and modular.
 - X11 gives us a conservative first desktop integration target while the MT8189 display stack is still being brought up.
-- The wallpaper is managed through the desktop settings layer, not by assuming that placing a JPEG in the root filesystem changes the active desktop.
+- The wallpaper and appearance are managed through XFCE's supported session settings, not by assuming that placing files in the root filesystem changes the active desktop.
+
+## Implemented desktop appearance
+
+The optional XFCE profile now includes:
+- Greybird GTK and window-manager theme;
+- Elementary-XFCE icon theme;
+- DejaVu Sans interface typography;
+- session autostart applying those preferences through xfconf;
+- the verified Élysée wallpaper, selected with aspect-preserving zoom.
+
+This is a first visual baseline, not a finished custom desktop shell. The XFCE panel, application menu, launcher layout, notifications, and settings pages still need a later design/integration pass.
 
 ## Hardware reality / blocking dependencies
 
@@ -25,10 +36,10 @@ Therefore:
 
 ## Planned integration
 
-1. Add XFCE, Xorg and a display manager as an optional desktop package set.
+1. Keep XFCE, Xorg and LightDM as an optional desktop package set.
 2. Keep the desktop package set separate from the minimal rootfs so it can be built and tested independently.
 3. Add a first-login session configuration for the default PRESIDENTOS appearance.
-4. Apply `/usr/share/backgrounds/presidentos/elysee.jpg` through XFCE's supported desktop settings mechanism when the graphical session starts.
+4. Apply the wallpaper and theme through XFCE's supported settings mechanism when the graphical session starts.
 5. Enable the display manager only in a desktop image profile; the minimal image remains console-first.
 6. Add package-presence, session-configuration and wallpaper-path checks to CI.
 7. Only promote the desktop profile to a Chromebook test candidate after the Tarkin display pipeline is supported by the selected kernel and validated on actual hardware.
@@ -38,7 +49,7 @@ Therefore:
 - The minimal ARM64 rootfs still builds without desktop packages.
 - The optional desktop profile installs cleanly in CI.
 - The login manager and XFCE session configuration are internally consistent.
-- The Élysée wallpaper is present and selected by XFCE.
+- The Élysée wallpaper and visual theme are selected by XFCE.
 - The built-in display, input devices, suspend/resume and graphics are separately validated on Tarkin before claiming a working desktop.
 
 ## Research references
@@ -49,4 +60,4 @@ Therefore:
 
 ## Status
 
-Planning only. No desktop packages are installed in the minimal rootfs yet. The kernel/display dependency audit is a prerequisite to enabling this profile by default.
+Initial XFCE visual defaults are implemented in the optional profile. The profile still needs CI validation and actual-device display/input testing. It is not enabled in the minimal image and is not yet a Chromebook-ready desktop.
