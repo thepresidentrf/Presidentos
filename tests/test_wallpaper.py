@@ -19,7 +19,7 @@ class WallpaperIntegrationTests(unittest.TestCase):
             'if [[ "$*" == *" --list"* ]]; then\n'
             f"  printf '%b' {output!r}\n"
             "else\n"
-            f"  printf '%s\\n' \"$*\" >> {str(log)!r}\n"
+            f"  printf '%s\n' \"$*\" >> {str(log)!r}\n"
             "fi\n",
             encoding="utf-8",
         )
@@ -57,8 +57,8 @@ class WallpaperIntegrationTests(unittest.TestCase):
 
     def test_sets_existing_image_and_style_properties(self):
         properties = (
-            "/backdrop/screen0/monitor0/workspace0/last-image\\n"
-            "/backdrop/screen0/monitor0/workspace0/image-style\\n"
+            "/backdrop/screen0/monitor0/workspace0/last-image\n"
+            "/backdrop/screen0/monitor0/workspace0/image-style\n"
         )
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
