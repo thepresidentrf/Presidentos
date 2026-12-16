@@ -13,6 +13,13 @@ stage. This is a build-host operation only.
 - Cross compiler prefix: `aarch64-linux-gnu-`
 - Required coreboot submodule: `3rdparty/vboot`
 
+## License and MIPI support
+
+The ARM64 payload configuration enables `CONFIG_LP_GPL=y`. This includes
+Coreboot's GPL-2.0 commonlib components, including the MIPI panel command
+parser required by the MediaTek DSI display path. Keep the corresponding
+license notices and source provenance with redistributed builds.
+
 ## Build
 
 On an Ubuntu/Debian ARM64-capable cross-build host:
