@@ -58,6 +58,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}
-          path: presidentos-rootfs-arm64-${{ inputs.desktop_profile }}.tar.gz
+          path: presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}.tar.gz
           if-no-files-found: error
           retention-days: 7
