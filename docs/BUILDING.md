@@ -31,6 +31,8 @@ Build the optional XFCE profile in a separate output directory:
 
 Accepted values for `DESKTOP_PROFILE` are `minimal` and `xfce`. The builder refuses to overwrite an existing rootfs directory.
 
+Each root filesystem includes `/etc/presidentos/build-info` with its ARM64 architecture, Debian suite, desktop profile, source commit (when supplied by CI), and UTC build timestamp. The validator checks these fields so artifacts can be identified without relying on their filenames.
+
 ## Wallpaper
 
 The builder downloads the Élysée garden-façade photograph from Wikimedia Commons, verifies its published SHA-1 fingerprint, and installs it at `/usr/share/backgrounds/presidentos/elysee.jpg`. Source and public-domain dedication are documented in `system/wallpaper/README.md`. The XFCE autostart integration applies it when an XFCE session starts.
