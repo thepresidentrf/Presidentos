@@ -52,6 +52,7 @@ if [[ ! -s "$generated" ]]; then
 fi
 for setting in \
   "CONFIG_LP_ARCH_ARM64=y" \
+  "CONFIG_LP_GPL=y" \
   "CONFIG_LP_SKIP_CONSOLE_INIT=y" \
   "CONFIG_LP_COREBOOT_VIDEO_CONSOLE=y" \
   "CONFIG_LP_USB=y" \
