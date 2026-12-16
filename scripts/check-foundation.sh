@@ -13,7 +13,10 @@ required_files=(
   "docs/platform/MT8189-UPSTREAM.md"
   "docs/platform/BOOT-CHAIN.md"
   "scripts/build-rootfs.sh"
-  "scripts/validate-rootfs.sh"\n  "scripts/audit-kernel-tree.sh"\n  "kernel/README.md"\n  "docs/platform/KERNEL-BASELINE.md"
+  "scripts/validate-rootfs.sh"
+  "scripts/audit-kernel-tree.sh"
+  "kernel/README.md"
+  "docs/platform/KERNEL-BASELINE.md"
   "system/first-config/first_config.py"
   "system/first-config/presidentos-first-config.service"
   "system/identity/presidentos-release"
@@ -24,10 +27,10 @@ required_files=(
 missing=0
 for file in "${required_files[@]}"; do
   if [[ ! -s "$file" ]]; then
-    printf 'MISSING OR EMPTY: %s\\n' "$file"
+    printf "MISSING OR EMPTY: %s\\n" "$file"
     missing=1
   else
-    printf 'OK: %s\\n' "$file"
+    printf "OK: %s\\n" "$file"
   fi
 done
 
@@ -35,4 +38,4 @@ if [[ "$missing" -ne 0 ]]; then
   exit 1
 fi
 
-printf '\\nRepository foundation checks passed.\\n'
+printf "\\nRepository foundation checks passed.\\n"
