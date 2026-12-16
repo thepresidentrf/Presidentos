@@ -146,13 +146,31 @@ for setting in \
   grep -Fxq "$setting" "$BUILD_DIR/.config" || fail "Resolved Depthcharge config is missing $setting"
 done
 
+# Add the vboot 2lib API include directory to Depthcharge's native INCLUDES
+# variable. Do not override CFLAGS on the make command line: doing so drops
+# Depthcharge's default -I$(src)/src/ path and breaks its own source includes.
+python3 - "$DEPTHCHARGE_ROOT/Makefile" "$LIBPAYLOAD_DIR/vboot/firmware/2lib/include" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+needle = """ifdef COREBOOT_HEADERS
+INCLUDES += -I$(COREBOOT_HEADERS)
+endif
+"""
+addition = needle + """INCLUDES += -I""" + sys.argv[2] + """
+"""
+if text.count(needle) != 1:
+    raise SystemExit("Expected one canonical COREBOOT_HEADERS include block in Depthcharge Makefile")
+path.write_text(text.replace(needle, addition, 1), encoding="utf-8")
+PY
+
 echo "Compiling Depthcharge ARM64 (compile-validation only)..."
 make -C "$DEPTHCHARGE_ROOT" -j"$JOBS" V=1 depthcharge \
   obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
   LIBPAYLOAD_DIR="$LIBPAYLOAD_DIR" \
   EC_HEADERS="$EC_ROOT/include" \
-  COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include" \
-  CFLAGS="-I$LIBPAYLOAD_DIR/vboot/firmware/2lib/include"
+  COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include"
 
 BINARY="$BUILD_DIR/depthcharge"
 [[ -s "$BINARY" ]] || fail "Depthcharge target did not produce the expected binary."
