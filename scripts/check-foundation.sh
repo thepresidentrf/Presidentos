@@ -17,6 +17,8 @@ required_files=(
   "scripts/audit-kernel-tree.sh"
   "kernel/README.md"
   "docs/platform/KERNEL-BASELINE.md"
+  "docs/DESKTOP-PLAN.md"
+  "system/desktop/README.md"
   "system/first-config/first_config.py"
   "system/first-config/presidentos-first-config.service"
   "system/identity/presidentos-release"
@@ -27,6 +29,7 @@ required_files=(
   "system/desktop/apply-wallpaper.sh"
   "system/desktop/autostart/presidentos-wallpaper.desktop"
   "tests/test_validate_rootfs.py"
+  "tests/test_kernel_audit.py"
   "tests/test_wallpaper.py"
   "tests/test_first_config.py"
 )
