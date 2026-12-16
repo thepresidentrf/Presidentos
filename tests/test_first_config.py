@@ -32,6 +32,14 @@ class FirstConfigValidationTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertFalse(module.valid_hostname(value))
 
+    def test_password_policy(self):
+        for value in ("long-enough-password", "0123456789"):
+            with self.subTest(value=value):
+                self.assertTrue(module.valid_password(value))
+        for value in ("short", "012345678\\nother:password", "0123456789\\r", "0123456789\\0"):
+            with self.subTest(value=repr(value)):
+                self.assertFalse(module.valid_password(value))
+
 
     def test_configure_hostname_updates_local_hosts_entry(self):
         with tempfile.TemporaryDirectory() as temporary:
