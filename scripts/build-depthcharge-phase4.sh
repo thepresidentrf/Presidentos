@@ -41,7 +41,7 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
  * All FW_CONFIG probes intentionally evaluate false.
  */
 #ifndef PRESIDENTOS_STATIC_FW_CONFIG_H
-#define PRESIDENTIOS_STATIC_FW_CONFIG_H
+#define PRESIDENTOS_STATIC_FW_CONFIG_H
 #include <stdint.h>
 /* UNDEFINED_FW_CONFIG is provided by libpayload's sysinfo.h. */
 #define FW_CONFIG_FIELD_AUDIO_AMP_NAME 0
