@@ -9,6 +9,7 @@ required_files=(
   "docs/platform/DEVICE-BASELINE.md"
   "docs/platform/TARKIN.md"
   "docs/platform/MT8189-UPSTREAM.md"
+  "docs/platform/BOOT-CHAIN.md"
 )
 
 missing=0
