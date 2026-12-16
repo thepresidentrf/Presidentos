@@ -37,6 +37,8 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 ## Repository layout
 
 - `docs/` — architecture, decisions, platform research, and build documentation.
+- [Tarkin platform research](docs/platform/TARKIN.md) — board identity and hardware acceptance matrix.
+- [MT8189 upstream tracker](docs/platform/MT8189-UPSTREAM.md) — kernel patch dependencies and support status.
 - `boot/` — boot-chain integration and platform configuration.
 - `kernel/` — kernel configuration and integration.
 - `core/` — core services and shared interfaces.
@@ -64,7 +66,8 @@ Use feature branches and pull requests. Keep `main` stable. Never commit credent
 - [x] Document Chromebook-first architecture and hardware acceptance criteria.
 - [ ] Complete the Tarkin/Skywalker hardware and boot-chain research.
 - [ ] Establish a reproducible, non-destructive development environment.
-- [ ] Add automated checks.
+- [x] Add an initial read-only repository foundation check in GitHub Actions.
+- [ ] Add subsystem-specific build and test automation as code is introduced.
 
 ## Disclaimer
 
