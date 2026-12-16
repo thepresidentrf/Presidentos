@@ -24,7 +24,7 @@ Debian is the userspace and package foundation; it is not a claim that Debian's 
 - `scripts/build-rootfs.sh` creates a minimal Debian ARM64 root filesystem using mmdebstrap.
 - `system/first-config/` contains the first-boot systemd service and local setup program.
 - `system/identity/` defines PRESIDENTOS release metadata and the console banner.
-- `scripts/validate-rootfs.sh` performs read-only structural checks on a generated root filesystem.\n- `scripts/audit-kernel-tree.sh` checks whether a Linux source tree contains the expected MT8189/Tarkin device-tree files.
+- `scripts/validate-rootfs.sh` performs read-only structural checks on a generated root filesystem.\n- `system/wallpaper/` defines the default Élysée wallpaper and its source attribution.\n- `scripts/audit-kernel-tree.sh` checks whether a Linux source tree contains the expected MT8189/Tarkin device-tree files.
 - First Config collects language, time zone, keyboard layout, hostname and a local user account.
 - The password is entered locally and passed to `chpasswd`; it is not written to project files or sent to a remote server.
 - `tests/` contains automated validation tests.
