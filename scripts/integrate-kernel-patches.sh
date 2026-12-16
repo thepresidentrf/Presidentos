@@ -36,7 +36,7 @@ REPORT="$PATCH_DIR/PATCH-APPLICATION-REPORT.txt"
 echo "baseline=$actual" >> "$REPORT"
 
 fetch_series() {
-  local name="$1" msgid="$2" expected_count="$3"
+  local name="$1" msgid="$2" expected_count="$3" selected_patch="${4:-}"
   local mbox="$PATCH_DIR/$name.mbx"
   echo "Fetching $name ($msgid)"
   b4 am --no-cover -o "$PATCH_DIR" -n "$name.mbx" "$msgid"
@@ -46,6 +46,15 @@ fetch_series() {
   local count
   count="$(git mailsplit -o"$split" "$mbox")"
   [[ "$count" == "$expected_count" ]] || fail "$name: expected $expected_count patch messages, got $count"
+  if [[ -n "$selected_patch" ]]; then
+    [[ "$selected_patch" =~ ^[0-9]+$ ]] || fail "$name: selected patch index must be numeric"
+    (( selected_patch >= 1 && selected_patch <= count )) || fail "$name: selected patch index $selected_patch is outside 1..$count"
+    local selected_file
+    printf -v selected_file "%s/%04d" "$split" "$selected_patch"
+    [[ -s "$selected_file" ]] || fail "$name: selected patch message $selected_patch is missing"
+    find "$split" -maxdepth 1 -type f ! -name "$(basename "$selected_file")" -delete
+    echo "$name: selected patch $selected_patch/$count from the fetched series" | tee -a "$REPORT"
+  fi
   echo "$name: fetched $count patch(es)" | tee -a "$REPORT"
 }
 
@@ -94,7 +103,10 @@ apply_series uart
 fetch_series xsphy "75ad0788-985f-4405-883e-c56b280c8c50@collabora.com" 1
 apply_series xsphy
 
-fetch_series xhci-ports "20260916075745.3549953-11-wenst@chromium.org" 1
+# b4 resolves this Message-ID to the complete 15-patch series. The required
+# ports binding is patch 10/15; apply only that message, not unrelated series
+# changes for other boards and subsystems.
+fetch_series xhci-ports "20260916075745.3549953-11-wenst@chromium.org" 15 10
 apply_series xhci-ports
 
 fetch_series mt8189-usb-v3 "20261210-mt8189-add-usb-support-v3-0-c013073fe561@collabora.com" 4
