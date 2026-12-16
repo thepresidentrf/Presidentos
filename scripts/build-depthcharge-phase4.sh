@@ -86,24 +86,34 @@ which is the path that initializes both outputs. No source change is committed
 to the PRESIDENTOS or upstream Depthcharge repository.
 PATCH
 
-# The pinned MTK I2C source uses container_of() without including its
-# defining commonlib header. Supply that dependency in this runner checkout.
-python3 - "$DEPTHCHARGE_ROOT/src/drivers/bus/i2c/mtk_i2c.c" <<'PY'
+# The pinned Depthcharge revision has several drivers that use
+# container_of() without directly including its defining commonlib header.
+# Add that explicit dependency to each affected C source in this runner only.
+python3 - "$DEPTHCHARGE_ROOT/src" <<'PY'
 from pathlib import Path
 import sys
-path = Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-needle = "#include <libpayload.h>\n"
-if text.count(needle) != 1:
-    raise SystemExit("Expected one libpayload include in MTK I2C source")
-if '#include <commonlib/helpers.h>' not in text:
-    text = text.replace(needle, needle + '#include <commonlib/helpers.h>\n', 1)
+root = Path(sys.argv[1])
+changed = []
+for path in root.rglob("*.c"):
+    text = path.read_text(encoding="utf-8")
+    if "container_of(" not in text or "#include <commonlib/helpers.h>" in text:
+        continue
+    marker = "#include <libpayload.h>\n"
+    if marker not in text:
+        raise SystemExit(f"container_of() source lacks expected libpayload include: {path}")
+    text = text.replace(marker, marker + "#include <commonlib/helpers.h>\n", 1)
     path.write_text(text, encoding="utf-8")
+    changed.append(str(path.relative_to(root)))
+if not changed:
+    raise SystemExit("Expected at least one source needing commonlib/helpers.h")
+Path(root.parent / "depthcharge-commonlib-includes.txt").write_text(
+    "\n".join(changed) + "\n", encoding="utf-8")
 PY
 
 cat >> "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
-- src/drivers/bus/i2c/mtk_i2c.c: include commonlib/helpers.h, which defines
-  container_of() used by this driver but was not directly included.
+- C source files using container_of() receive an explicit
+  commonlib/helpers.h include. This is a temporary compile-only fix for
+  missing direct header dependencies in the pinned Depthcharge checkout.
 PATCH
 
 BUILD_DIR="$WORK_DIR/build"
