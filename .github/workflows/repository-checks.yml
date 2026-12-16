@@ -6,6 +6,15 @@ on:
       - "**"
   pull_request:
   workflow_dispatch:
+    inputs:
+      desktop_profile:
+        description: Root filesystem desktop profile
+        required: true
+        default: minimal
+        type: choice
+        options:
+          - minimal
+          - xfce
 
 permissions:
   contents: read
@@ -38,15 +47,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
       - name: Build ARM64 root filesystem
-        run: sudo ./scripts/build-rootfs.sh
+        env:
+          DESKTOP_PROFILE: ${{ inputs.desktop_profile }}
+        run: sudo --preserve-env=DESKTOP_PROFILE ./scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo ./scripts/validate-rootfs.sh out/rootfs
       - name: Archive root filesystem tree
-        run: sudo tar -C out -czf presidentos-rootfs-arm64.tar.gz rootfs
+        run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ inputs.desktop_profile }}.tar.gz rootfs
       - name: Upload root filesystem artifact
         uses: actions/upload-artifact@v4
         with:
-          name: presidentos-rootfs-arm64
-          path: presidentos-rootfs-arm64.tar.gz
+          name: presidentos-rootfs-arm64-${{ inputs.desktop_profile }}
+          path: presidentos-rootfs-arm64-${{ inputs.desktop_profile }}.tar.gz
           if-no-files-found: error
           retention-days: 7
