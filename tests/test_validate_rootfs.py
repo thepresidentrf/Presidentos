@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Integration tests for the read-only root filesystem validator."""
 
-import os
 import subprocess
 import tempfile
 import unittest
@@ -23,6 +22,9 @@ class RootfsValidatorTests(unittest.TestCase):
             "usr/lib/presidentos/first_config.py": "#!/usr/bin/env python3\n",
             "etc/presidentos-release": "NAME=PRESIDENTOS\n",
             "etc/issue": "PRESIDENTOS\n",
+            "etc/presidentos/wallpaper.conf": "WALLPAPER=/usr/share/backgrounds/presidentos/elysee.jpg\n",
+            "usr/share/backgrounds/presidentos/elysee.jpg": "test-image-data\n",
+            "usr/share/doc/presidentos/wallpaper-attribution.md": "Attribution\n",
             "usr/bin/python3": "placeholder\n",
             "usr/bin/systemctl": "placeholder\n",
             "usr/sbin/useradd": "placeholder\n",
@@ -34,9 +36,6 @@ class RootfsValidatorTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
 
         (root / "etc/machine-id").touch()
-        (root / "etc/presidentos/first-boot-pending").parent.mkdir(
-            parents=True, exist_ok=True
-        )
         (root / "etc/presidentos/first-boot-pending").touch()
 
         wants = root / "etc/systemd/system/multi-user.target.wants"
@@ -47,8 +46,7 @@ class RootfsValidatorTests(unittest.TestCase):
         (wants / "NetworkManager.service").symlink_to(
             "/lib/systemd/system/NetworkManager.service"
         )
-        first_config = root / "usr/lib/presidentos/first_config.py"
-        first_config.chmod(0o755)
+        (root / "usr/lib/presidentos/first_config.py").chmod(0o755)
         return root
 
     def run_validator(self, root: Path) -> subprocess.CompletedProcess:
@@ -61,8 +59,7 @@ class RootfsValidatorTests(unittest.TestCase):
 
     def test_accepts_valid_rootfs_structure(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = self.make_rootfs(Path(temporary))
-            result = self.run_validator(root)
+            result = self.run_validator(self.make_rootfs(Path(temporary)))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("validation passed", result.stdout)
 
@@ -82,6 +79,14 @@ class RootfsValidatorTests(unittest.TestCase):
             result = self.run_validator(root)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("First Config service is not enabled", result.stderr)
+
+    def test_rejects_missing_wallpaper(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            (root / "usr/share/backgrounds/presidentos/elysee.jpg").unlink()
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("elysee.jpg", result.stderr)
 
 
 if __name__ == "__main__":
