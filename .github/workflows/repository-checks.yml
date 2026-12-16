@@ -29,7 +29,7 @@ jobs:
       - name: Validate foundation files
         run: bash scripts/check-foundation.sh
       - name: Check shell syntax
-        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh
+        run: bash -n scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh system/desktop/apply-wallpaper.sh
       - name: Check Python syntax
         run: python3 -m py_compile system/first-config/first_config.py tests/test_first_config.py tests/test_validate_rootfs.py
       - name: Run unit tests
