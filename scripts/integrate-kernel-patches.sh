@@ -9,7 +9,6 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 [[ -n "$SOURCE_DIR" && -n "$PATCH_DIR" ]] || fail "usage: $0 /path/to/linux-next-source /path/to/empty-patch-work-directory"
 [[ -d "$SOURCE_DIR/.git" || -f "$SOURCE_DIR/.git" ]] || fail "kernel source must be a Git checkout"
 command -v git >/dev/null 2>&1 || fail "git is required"
-command -v b4 >/dev/null 2>&1 || fail "b4 is required (install it in a Python virtual environment)"
 
 SOURCE_DIR="$(cd "$SOURCE_DIR" && pwd -P)"
 mkdir -p "$(dirname "$PATCH_DIR")"
@@ -20,6 +19,7 @@ PATCH_DIR="$PATCH_PARENT/$(basename "$PATCH_DIR")"
   [[ -z "$(find "$PATCH_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]] || fail "patch work directory must be empty"
 }
 mkdir -p "$PATCH_DIR"
+command -v b4 >/dev/null 2>&1 || fail "b4 is required (install it in a Python virtual environment)"
 
 actual="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
 [[ "$actual" == "$BASELINE" ]] || fail "unexpected kernel base: expected $BASELINE, got $actual"
