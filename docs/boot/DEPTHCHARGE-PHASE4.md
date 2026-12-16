@@ -118,3 +118,22 @@ append the vboot 2lib include path to Depthcharge's native `INCLUDES`
 variable, and no longer overrides `CFLAGS`. This preserves the project's
 standard include paths and compiler options. The next workflow run must verify
 that compilation passes this point and expose any subsequent genuine errors.
+
+
+## vboot NV API mismatch — 2026-12-16
+
+The latest compile log confirms that the include-path regression is fixed:
+Depthcharge's own source headers are now found, and compilation reaches
+`src/vboot/ui/screens.c`. The remaining errors are not missing include paths.
+
+Inspection of the exact pinned vboot API shows that the NV setter is
+`vb2_nv_set()`, declared in `firmware/2lib/include/2nvstorage.h`, not
+`vb2api_nv_set()`. The same header defines
+`VB2_NV_LOCALIZATION_INDEX` and `VB2_NV_DIAG_REQUEST`. The temporary
+Depthcharge compile checkout is now patched to include `2nvstorage.h` and
+use the real `vb2_nv_set()` API at both call sites. The preflight check now
+verifies the actual declaration rather than searching for the obsolete name.
+
+This is a narrow source-compatibility patch for compile validation; the next
+CI run must confirm it compiles and reveal any further issues. No firmware
+image or device-ready bootloader is claimed.
