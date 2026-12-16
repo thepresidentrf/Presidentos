@@ -58,3 +58,23 @@ command parsing; libpayload includes and links that parser only with this
 option enabled. The option and its GPL-2.0 provenance are documented in
 `LIBPAYLOAD-PHASE3.md`.
 
+## Latest CI result — 2026-12-16
+
+The compile-validation workflow was rerun on commit
+`ece45a13872f23a00a9fc72b14376caff61ecac4`:
+
+- Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/49835625399
+- Result: **failed during the Depthcharge compile step**.
+- Phase 3 libpayload build and Kconfig resolution completed before compilation.
+- The compiler reported missing vboot API declarations/constants in
+  `src/vboot/ui/screens.c`: `vb2api_nv_set`,
+  `VB2_NV_LOCALIZATION_INDEX`, and `VB2_NV_DIAG_REQUEST`.
+- No compile-validation ELF was produced and no artifact was uploaded.
+
+This is a dependency/header integration failure, not evidence of a working
+bootloader. The next investigation is to trace the exact pinned vboot headers
+and build include paths used by Depthcharge, then determine whether the
+matching vboot API revision is initialized and exported as expected. Do not
+silence these errors with local stub declarations: the API contract must be
+resolved from the pinned upstream sources.
+
