@@ -49,9 +49,9 @@ jobs:
       - name: Build ARM64 root filesystem
         env:
           DESKTOP_PROFILE: ${{ inputs.desktop_profile || 'minimal' }}
-        run: sudo --preserve-env=DESKTOP_PROFILE ./scripts/build-rootfs.sh
+        run: sudo --preserve-env=DESKTOP_PROFILE bash scripts/build-rootfs.sh
       - name: Validate root filesystem
-        run: sudo ./scripts/validate-rootfs.sh out/rootfs
+        run: sudo bash scripts/validate-rootfs.sh out/rootfs
       - name: Archive root filesystem tree
         run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}.tar.gz rootfs
       - name: Upload root filesystem artifact
