@@ -63,6 +63,47 @@ class RootfsValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("validation passed", result.stdout)
 
+
+    def add_xfce_profile(self, root: Path) -> None:
+        files = {
+            "usr/bin/startxfce4": "#!/bin/sh\\n",
+            "usr/sbin/lightdm": "#!/bin/sh\\n",
+            "etc/xdg/autostart/presidentos-wallpaper.desktop": "[Desktop Entry]\\n",
+            "usr/lib/presidentos/apply-wallpaper.sh": "#!/bin/sh\\n",
+            "etc/systemd/system/display-manager.service.d/presidentos-first-config.conf": "[Unit]\\nAfter=presidentos-first-config.service\\nRequires=presidentos-first-config.service\\n",
+        }
+        for relative, content in files.items():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        (root / "usr/bin/startxfce4").chmod(0o755)
+        (root / "usr/sbin/lightdm").chmod(0o755)
+        (root / "usr/lib/presidentos/apply-wallpaper.sh").chmod(0o755)
+        (root / "etc/systemd/system/display-manager.service").symlink_to(
+            "/lib/systemd/system/lightdm.service"
+        )
+        (root / "etc/systemd/system/default.target").symlink_to(
+            "/lib/systemd/system/graphical.target"
+        )
+
+    def test_accepts_complete_xfce_profile(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            self.add_xfce_profile(root)
+            result = self.run_validator(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("optional XFCE profile", result.stdout)
+
+    def test_rejects_xfce_without_first_config_ordering(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self.make_rootfs(Path(temporary))
+            self.add_xfce_profile(root)
+            (root / "etc/systemd/system/display-manager.service.d/"
+             "presidentos-first-config.conf").unlink()
+            result = self.run_validator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("presidentos-first-config.conf", result.stderr)
+
     def test_rejects_nonempty_machine_id(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = self.make_rootfs(Path(temporary))
