@@ -109,6 +109,20 @@ EOF
 fi
 : > "$ROOTFS_DIR/etc/presidentos/first-boot-pending"
 
+# Record build provenance inside the image for diagnostics and reproducibility.
+BUILD_COMMIT="${GITHUB_SHA:-unknown}"
+BUILD_DATE_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+cat > "$ROOTFS_DIR/etc/presidentos/build-info" <<EOF
+PROJECT=PRESIDENTOS
+ARCHITECTURE=arm64
+BASE_DISTRIBUTION=Debian
+DEBIAN_SUITE=$DEBIAN_SUITE
+DESKTOP_PROFILE=$DESKTOP_PROFILE
+BUILD_COMMIT=$BUILD_COMMIT
+BUILD_DATE_UTC=$BUILD_DATE_UTC
+EOF
+chmod 0644 "$ROOTFS_DIR/etc/presidentos/build-info"
+
 # Never inherit the build host's machine identity.
 : > "$ROOTFS_DIR/etc/machine-id"
 rm -f "$ROOTFS_DIR/var/lib/dbus/machine-id"
