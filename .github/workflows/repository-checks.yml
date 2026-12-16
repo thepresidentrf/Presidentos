@@ -34,6 +34,7 @@ jobs:
     name: Build Debian ARM64 root filesystem (${{ matrix.desktop_profile }})
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

@@ -39,7 +39,7 @@ The builder downloads the Élysée garden-façade photograph from Wikimedia Comm
 
 ## First boot
 
-The root filesystem enables a systemd first-boot service on tty1. The service is ordered before `getty@tty1.service`, uses the tty directly for interactive input, and blocks the normal tty1 login until setup is complete. It collects language, time zone, keyboard layout, hostname and a local user account. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The system password policy stores only the protected hash in `/etc/shadow`.
+The root filesystem enables a systemd first-boot service on tty1. The service is ordered before `getty@tty1.service`, uses the tty directly for interactive input, and blocks the normal tty1 login until setup is complete. It collects language, time zone, keyboard layout, hostname and a local user account. Passwords must be at least 10 characters and cannot contain line breaks or NUL characters. A failed password application triggers removal of the just-created account so setup can be retried. The password is entered interactively and sent directly to `chpasswd`; it is not saved in a project file, build log or remote service. The system password policy stores only the protected hash in `/etc/shadow`.
 
 NetworkManager is enabled. The first-boot flow can open `nmtui` when available.
 
@@ -48,14 +48,20 @@ NetworkManager is enabled. The first-boot flow can open `nmtui` when available.
 Run repository checks:
 
     bash scripts/check-foundation.sh
-    bash -n scripts/build-rootfs.sh scripts/validate-rootfs.sh
+    bash -n scripts/build-rootfs.sh scripts/validate-rootfs.sh scripts/presidentos-healthcheck.sh
     python3 -m unittest discover -s tests -v
 
 Validate a built rootfs:
 
     sudo ./scripts/validate-rootfs.sh out/rootfs
 
-The validator checks common system files, the First Config service's one-shot mode and tty1 ordering, and, when it detects XFCE, the session launcher, LightDM and wallpaper autostart integration. Unit tests include negative cases for incorrect First Config terminal settings.
+Run the read-only health report on a live PRESIDENTOS system:
+
+    sudo ./scripts/presidentos-healthcheck.sh
+
+The health report includes the kernel, architecture, public device-tree identifiers, build metadata, First Config marker, core service states, a storage summary without serial numbers, and disk usage. It does not modify the device. Review output before sharing it.
+
+The validator checks common system files, the First Config service's one-shot mode and tty1 ordering, and, when it detects XFCE, the session launcher, LightDM and wallpaper autostart integration. Unit tests include negative cases for incorrect First Config terminal settings and account-creation rollback.
 
 ## Important limitations
 

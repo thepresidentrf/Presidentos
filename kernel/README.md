@@ -9,7 +9,7 @@ PRESIDENTOS uses the Linux kernel, but the target is not a generic ARM64 compute
 - The initial Tarkin board series covers a limited set of board devices. It explicitly leaves display, GPU, audio, USB, UFS and PCIe out pending SoC-side support.
 - Genio EVK support is not proof of Chromebook peripheral wiring or compatibility.
 
-See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
+See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md), [candidate source manifest](SOURCES.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
 
 ## Required source-tree checks
 
