@@ -41,7 +41,7 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
  * All FW_CONFIG probes intentionally evaluate false.
  */
 #ifndef PRESIDENTOS_STATIC_FW_CONFIG_H
-#define PRESIDENTOS_STATIC_FW_CONFIG_H
+#define PRESIDENTIOS_STATIC_FW_CONFIG_H
 #include <stdint.h>
 /* UNDEFINED_FW_CONFIG is provided by libpayload's sysinfo.h. */
 #define FW_CONFIG_FIELD_AUDIO_AMP_NAME 0
@@ -60,9 +60,8 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
 HEADER
 
 # GCC 13 can conservatively warn that kstart is uninitialized when the
-# KASLR range helper returns zero slots. In that case the value is not read.
-# Initialize the two locals in this temporary checkout only; this does not
-# change the positive-slot path and is not committed to upstream Depthcharge.
+# KASLR range helper returns zero slots. Initialize the locals in this
+# temporary checkout only; upstream source remains unchanged.
 python3 - "$DEPTHCHARGE_ROOT/src/arch/arm/boot64.c" <<'PY'
 from pathlib import Path
 import sys
@@ -77,44 +76,49 @@ if section.count(old) != 1:
 section = section.replace(old, "uint64_t kstart = 0, kstart_last = 0;", 1)
 path.write_text(text[:start] + section + text[end:], encoding="utf-8")
 PY
+
 cat > "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
-Temporary CI-only compile compatibility adjustment:
+Temporary CI-only compile compatibility adjustments:
 - src/arch/arm/boot64.c: initialize kstart and kstart_last in
   pick_kaslr_slot() to avoid GCC 13 -Werror=maybe-uninitialized.
-The values are used only when get_kaslr_range() reports at least one slot,
-which is the path that initializes both outputs. No source change is committed
-to the PRESIDENTOS or upstream Depthcharge repository.
+- For C files using container_of(), add a local fallback macro using
+  offsetof(). This avoids relying on transitive commonlib include ordering
+  in this pinned compile-validation environment.
+These changes exist only in the temporary CI checkout. They are not committed
+to PRESIDENTOS or upstream Depthcharge and are not intended for deployment.
 PATCH
 
-# The pinned Depthcharge revision has several drivers that use
-# container_of() without directly including its defining commonlib header.
-# Add that explicit dependency to each affected C source in this runner only.
+# Some pinned Depthcharge drivers use container_of() without a direct
+# definition in their include graph. Add a compile-only fallback to the
+# affected temporary C files; never modify tracked PRESIDENTOS source.
 python3 - "$DEPTHCHARGE_ROOT/src" <<'PY'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
 changed = []
+fallback = """#include <stddef.h>
+#ifndef container_of
+#define container_of(ptr, type, member) \\
+    ((type *)((char *)(ptr) - offsetof(type, member)))
+#endif
+"""
 for path in root.rglob("*.c"):
     text = path.read_text(encoding="utf-8")
-    if "container_of(" not in text or "#include <commonlib/helpers.h>" in text:
+    if "container_of(" not in text:
+        continue
+    if "#define container_of(" in text:
         continue
     first_include = text.find("#include ")
     if first_include < 0:
         raise SystemExit(f"container_of() source has no include insertion point: {path}")
-    text = text[:first_include] + "#include <commonlib/helpers.h>\n" + text[first_include:]
+    text = text[:first_include] + fallback + text[first_include:]
     path.write_text(text, encoding="utf-8")
     changed.append(str(path.relative_to(root)))
 if not changed:
-    raise SystemExit("Expected at least one source needing commonlib/helpers.h")
-Path(root.parent / "depthcharge-commonlib-includes.txt").write_text(
+    raise SystemExit("Expected at least one source needing container_of() fallback")
+Path(root.parent / "depthcharge-container-of-fallbacks.txt").write_text(
     "\n".join(changed) + "\n", encoding="utf-8")
 PY
-
-cat >> "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
-- C source files using container_of() receive an explicit
-  commonlib/helpers.h include. This is a temporary compile-only fix for
-  missing direct header dependencies in the pinned Depthcharge checkout.
-PATCH
 
 BUILD_DIR="$WORK_DIR/build"
 mkdir -p "$BUILD_DIR"
