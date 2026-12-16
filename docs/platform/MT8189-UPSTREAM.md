@@ -2,6 +2,7 @@
 
 **Research snapshot:** 2026-12-16  
 **Target board:** Google Skywalker / Tarkin (ASUS CM1405 / CM1406)  
+**Pinned integration baseline:** linux-next `next-20261210`, commit `0caf783ff13f7742f816097f9beab830026a5983`.  
 **Purpose:** track upstream Linux work that PRESIDENTOS may need. This is a research ledger, not a claim that the patches are merged or that the Chromebook is supported.
 
 ## Important status vocabulary
@@ -26,6 +27,12 @@ Do not turn a submitted patch into a production dependency until its revision, b
 | UFS | Not included in initial Tarkin v2 board series | Not established | Verify whether this exact Chromebook SKU uses eMMC or UFS; do not infer |
 | PCIe on Tarkin | Not included in initial Tarkin v2 board description | Not established | Identify actual WLAN/BT bus and board wiring |
 
+## Dependency details to preserve during integration
+
+The Genio 520/720-EVK v4 series is not self-contained. Its published prerequisites include the MT8189 pinmux header, MT8189 timer binding, MT8189 UART binding, MT8189 XS-PHY binding, and the MT8189 USB support series. The USB/XHCI port-binding correction is also called out as needed even though it is not listed as a formal prerequisite in the v4 cover letter. The Tarkin v2 series in turn depends on the Genio v4 base plus the MT8189 clock-controller work (reported as applied to `v7.4-next/clk`), the MT8189 Ethernet support (reported as applied to `net-next`), and the still-pending pinmux and timer work. These integration-tree claims must be rechecked before patch application.
+
+The Tarkin v2 series is three patches: a Tarkin compatible binding, the Skywalker/Tarkin device trees, and ChromeOS trackpad probing support. Its initial hardware description does not establish display, GPU, audio, USB, UFS or PCIe functionality. The Genio EVK work does describe basic USB and PCIe support, but that is not proof of Chromebook port routing or Wi-Fi hardware compatibility.
+
 ## Key sources
 
 - Tarkin v2 board series (11 December 2026): https://lore-kernel.gnuweeb.org/linux-mediatek/20261211133756.18950-4-sinha.aryan03%40gmail.com/T/
@@ -37,7 +44,7 @@ Do not turn a submitted patch into a production dependency until its revision, b
 
 1. Confirm the exact model/SKU and board revision of the development Chromebook from non-sensitive device metadata.
 2. Identify the exact storage type, Wi-Fi/BT chipset, audio codec, display panel, touchpad variant, and USB-C configuration from reliable board data.
-3. For each required kernel series, record the latest revision, base tree/tag, prerequisites, review feedback, and whether it has landed in linux-next or a release.
+3. For each required kernel series, record the latest revision, base tree/tag, prerequisites, review feedback, and whether it has landed in linux-next or a release. The current dependency map above is provisional until rechecked against the integration trees.
 4. Compare the upstream device tree with the corresponding ChromeOS kernel device tree; document only differences relevant to the target SKU.
 5. Select a kernel baseline only after the dependency graph is coherent.
 
