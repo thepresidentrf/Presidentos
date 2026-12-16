@@ -43,7 +43,7 @@ cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
 #ifndef PRESIDENTOS_STATIC_FW_CONFIG_H
 #define PRESIDENTOS_STATIC_FW_CONFIG_H
 #include <stdint.h>
-#define UNDEFINED_FW_CONFIG UINT64_MAX
+/* UNDEFINED_FW_CONFIG is provided by libpayload's sysinfo.h. */
 #define FW_CONFIG_FIELD_AUDIO_AMP_NAME 0
 #define FW_CONFIG_FIELD_AUDIO_AMP_MASK 0ULL
 #define FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_NAME 0
