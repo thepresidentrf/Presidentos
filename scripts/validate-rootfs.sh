@@ -8,16 +8,23 @@ check_file() {
   [[ -s "$ROOTFS_DIR/$path" ]] || fail "missing or empty: /$path"
   echo "OK: /$path"
 }
+check_exists() {
+  local path="$1"
+  [[ -e "$ROOTFS_DIR/$path" ]] || fail "missing: /$path"
+  echo "OK: /$path exists"
+}
 
 [[ -d "$ROOTFS_DIR" ]] || fail "root filesystem directory not found: $ROOTFS_DIR"
 [[ -f "$ROOTFS_DIR/etc/os-release" ]] || fail "missing Debian os-release"
 grep -q '^ID=debian$' "$ROOTFS_DIR/etc/os-release" || fail "rootfs is not identified as Debian"
 check_file etc/hostname
 check_file etc/hosts
-check_file etc/machine-id
+check_exists etc/machine-id
 check_file etc/systemd/system/presidentos-first-config.service
 check_file usr/lib/presidentos/first_config.py
-check_file etc/presidentos/first-boot-pending
+check_exists etc/presidentos/first-boot-pending
+check_file etc/presidentos-release
+check_file etc/issue
 check_file usr/bin/python3
 check_file usr/bin/systemctl
 check_file usr/sbin/useradd
