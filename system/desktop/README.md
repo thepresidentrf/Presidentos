@@ -7,8 +7,8 @@ The graphical profile is an optional XFCE/Xorg session, kept separate from the c
 - Greybird window and GTK theme with Elementary-XFCE icons and DejaVu Sans.
 - Full-width bottom panel with the PRESIDENTOS Whisker application menu, running-window list, system tray and clock.
 - Thunar file manager, XFCE Terminal, settings, screenshot, notification and power-management tools.
-- Élysée background is packaged with a verified checksum and applied at session start.
-- LightDM GTK greeter uses the same visual theme and packaged background.
+- Official PRESIDENTOS logo is installed as the default desktop wallpaper and used by the LightDM GTK greeter.
+- The wallpaper is copied from the repository's branding assets; no external image download is needed.
 - First Config remains responsible for creating the local user before LightDM is allowed to start. No default account or password is embedded in the image.
 
 ## Build selection
