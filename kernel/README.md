@@ -9,7 +9,7 @@ PRESIDENTOS uses the Linux kernel, but the target is not a generic ARM64 compute
 - The initial Tarkin board series covers a limited set of board devices. It explicitly leaves display, GPU, audio, USB, UFS and PCIe out pending SoC-side support.
 - Genio EVK support is not proof of Chromebook peripheral wiring or compatibility.
 
-See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md), [candidate source manifest](SOURCES.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
+See [MT8189 upstream tracker](../docs/platform/MT8189-UPSTREAM.md), [candidate source manifest](SOURCES.md), [Tarkin board baseline](TARKIN-BOARD-BASELINE.md) and [boot-chain requirements](../docs/platform/BOOT-CHAIN.md).
 
 ## Required source-tree checks
 
@@ -27,10 +27,29 @@ Run the read-only audit:
 ./scripts/audit-kernel-tree.sh /path/to/linux-source
 ```
 
-The audit does not download, patch, configure, compile, or install a kernel. It only reports whether the expected source files are present.
+## First compile milestone: Tarkin Device Tree
 
-## Why there is no kernel defconfig yet
+The first build step is deliberately limited to the Tarkin device tree. It does not yet build a kernel Image, modules, or a bootable USB image.
+
+On a Linux build host with GNU make, `dtc`, and an AArch64 cross compiler installed:
+
+```sh
+CROSS_COMPILE=aarch64-linux-gnu- JOBS=2 \
+  ./scripts/build-kernel-tarkin-dtb.sh \
+  /path/to/linux-source \
+  /path/to/empty-build-output
+```
+
+The script runs the source audit, configures an isolated ARM64 output directory with the selected tree's `defconfig`, builds only `mt8189-skywalker-tarkin.dtb`, and records a SHA-256 checksum and build-scope note. It refuses to overwrite a non-empty output directory and refuses to put build output inside the kernel source tree.
+
+A successful DTB build proves only that the selected sources compile into a device tree. It does not prove boot compatibility or peripheral operation.
+
+## Why there is no PRESIDENTOS kernel defconfig yet
 
 A board-specific config must be based on verified Kconfig symbols from the exact selected kernel revision and on the drivers actually present for this board. Guessing symbols or enabling generic MTK options would create a misleading config that might compile without supporting the Chromebook.
 
-The next kernel milestone is to pin a coherent upstream base plus all required dependencies, then generate and validate a config against that exact tree. Until then, no kernel binary or DTB is advertised as a PRESIDENTOS build.
+The next kernel milestone is to pin a coherent upstream base plus all required dependencies, then generate and validate a config against that exact tree. Until then, no kernel binary or DTB is advertised as a tested PRESIDENTOS build.
+
+## Non-destructive build boundary
+
+These scripts only compile into a separate host-side output directory. They do not install a kernel, flash firmware, alter boot firmware, or write experimental images to the Chromebook.
