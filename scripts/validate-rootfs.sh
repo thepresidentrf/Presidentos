@@ -32,13 +32,35 @@ check_exists etc/presidentos/first-boot-pending
 check_file etc/presidentos-release
 check_file etc/presidentos/build-info
 BUILD_INFO="$ROOTFS_DIR/etc/presidentos/build-info"
-grep -Fxq 'PROJECT=PRESIDENTOS' "$BUILD_INFO" || fail "build metadata has an invalid project identity"
-grep -Fxq 'ARCHITECTURE=arm64' "$BUILD_INFO" || fail "build metadata has an invalid architecture"
-grep -Fxq 'BASE_DISTRIBUTION=Debian' "$BUILD_INFO" || fail "build metadata has an invalid base distribution"
-grep -Eq '^DEBIAN_SUITE=[a-z0-9-]+$' "$BUILD_INFO" || fail "build metadata has no valid Debian suite"
-grep -Eq '^DESKTOP_PROFILE=(minimal|xfce)$' "$BUILD_INFO" || fail "build metadata has no valid desktop profile"
-grep -Eq '^BUILD_COMMIT=([0-9a-f]{40}|unknown)$' "$BUILD_INFO" || fail "build metadata has an invalid source commit"
-grep -Eq '^BUILD_DATE_UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' "$BUILD_INFO" || fail "build metadata has an invalid UTC build date"
+python3 - "$BUILD_INFO" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+metadata = {}
+for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
+    if "=" in line:
+        key, value = line.split("=", 1)
+        metadata[key] = value
+
+expected = {
+    "PROJECT": "PRESIDENTOS",
+    "ARCHITECTURE": "arm64",
+    "BASE_DISTRIBUTION": "Debian",
+}
+for key, value in expected.items():
+    if metadata.get(key) != value:
+        raise SystemExit(f"FAIL: build metadata has an invalid {key}")
+
+if not re.fullmatch(r"[a-z0-9-]+", metadata.get("DEBIAN_SUITE", "")):
+    raise SystemExit("FAIL: build metadata has no valid Debian suite")
+if metadata.get("DESKTOP_PROFILE") not in {"minimal", "xfce"}:
+    raise SystemExit("FAIL: build metadata has no valid desktop profile")
+if not re.fullmatch(r"(?:[0-9a-f]{40}|unknown)", metadata.get("BUILD_COMMIT", "")):
+    raise SystemExit("FAIL: build metadata has an invalid source commit")
+if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", metadata.get("BUILD_DATE_UTC", "")):
+    raise SystemExit("FAIL: build metadata has an invalid UTC build date")
+PY
 check_file etc/issue
 check_file etc/presidentos/wallpaper.conf
 check_file usr/share/backgrounds/presidentos/elysee.jpg
