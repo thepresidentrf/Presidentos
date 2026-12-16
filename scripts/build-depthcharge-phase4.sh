@@ -101,7 +101,7 @@ for path in root.rglob("*.c"):
     first_include = text.find("#include ")
     if first_include < 0:
         raise SystemExit(f"container_of() source has no include insertion point: {path}")
-    text = text[:first_include] + "#include <commonlib/helpers.h>\\n" + text[first_include:]
+    text = text[:first_include] + "#include <commonlib/helpers.h>\n" + text[first_include:]
     path.write_text(text, encoding="utf-8")
     changed.append(str(path.relative_to(root)))
 if not changed:
