@@ -17,7 +17,7 @@ class WallpaperIntegrationTests(unittest.TestCase):
         command.write_text(
             "#!/usr/bin/env bash\n"
             'if [[ "$*" == *" --list"* ]]; then\n'
-            f"  printf '%s' {output!r}\n"
+            f"  printf '%b' {output!r}\n"
             "else\n"
             f"  printf '%s\\n' \"$*\" >> {str(log)!r}\n"
             "fi\n",
