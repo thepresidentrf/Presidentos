@@ -146,7 +146,7 @@ def main() -> int:
     configure_locale(locale_code)
     configure_keyboard(layout_code)
     run(["timedatectl", "set-timezone", timezone])
-    run(["hostnamectl", "set-hostname", hostname])
+    configure_hostname(hostname)
     create_user()
 
     print("\nNetwork setup")
