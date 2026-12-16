@@ -21,6 +21,8 @@ required_files=(
   "system/first-config/presidentos-first-config.service"
   "system/identity/presidentos-release"
   "system/identity/issue"
+  "system/wallpaper/presidentos-wallpaper.conf"
+  "system/wallpaper/README.md"
   "tests/test_first_config.py"
 )
 
