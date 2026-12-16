@@ -2,7 +2,7 @@
 
 **Target:** ASUS Tarkin / Google Skywalker / MT8189  
 **Snapshot:** 2026-12-16  
-**State:** research ledger; upstream candidate series are not yet imported into the PRESIDENTOS kernel build.
+**State:** research ledger; the full upstream candidate series and kernel source are not yet imported into the PRESIDENTOS kernel build.
 
 ## Candidate upstream baseline
 
@@ -11,12 +11,15 @@
 | Integration base named by the public series | `linux-next` tag `next-20261210` |
 | Exact source commit | `0caf783ff13f7742f816097f9beab830026a5983` |
 | Annotated tag object | `9ee9806cc2bca9def4bc3d5c2871330c2ef82f74` |
-| Tarkin / Skywalker board support | v2 series, posted 2026-12-11; submitted for review |
+| Tarkin / Skywalker board support | v2 series, posted 2026-12-11; patches 1/3 and 2/3 not confirmed applied in the checked thread |
+| Tarkin ChromeOS trackpad probing | Patch 3/3 applied to ChromeOS `for-next`, commit `f7f3a34dd8db7dbb19b2373f30a8704997a22a57` |
 | Genio 520/720 MT8189 work | v4 series, posted against the same linux-next snapshot; submitted for review |
 | Stable kernel tag selected for PRESIDENTOS | **Not selected** |
 | Complete Chromebook boot support established | **No** |
 
-The `next-20261210` baseline is the reproducible integration base named by the submitted series. It does not mean those series are already merged into that commit.
+The `next-20261210` baseline is the reproducible integration base named by the submitted series. It does not mean those series are already merged into that commit. The ChromeOS `for-next` application of the trackpad-prober patch is separate from mainline Linux integration.
+
+See [verified integration status](INTEGRATION-STATUS.md) for per-patch state and implementation gates.
 
 ## Public series to track
 
@@ -26,13 +29,13 @@ The `next-20261210` baseline is the reproducible integration base named by the s
 - Tarkin v2 board patch discussion: https://lkml.iu.edu/2612.1/10730.html
 - Chromebook ARM boot flow documentation: https://docs.kernel.org/arch/arm/google/chromebook-boot-flow.html
 
-The Tarkin v2 series adds a compatible binding, the Skywalker/Tarkin device trees, and ChromeOS trackpad probing. Its initial board description covers debug UART, eMMC, SD, PMIC, EC on SPI0, Cr50 TPM, battery, trackpad variants and Type-C-related configuration. It explicitly leaves display, GPU, audio, USB, UFS and PCIe out pending SoC-side support. See [Tarkin board baseline](TARKIN-BOARD-BASELINE.md).
+The Tarkin v2 series adds a compatible binding, the Skywalker/Tarkin device trees, and ChromeOS trackpad probing. Its initial board description covers debug UART, eMMC, SD, PMIC, EC on SPI0, Cr50 TPM, battery, trackpad variants and Type-C-related configuration. It explicitly leaves display, GPU, audio, Chromebook USB controller enablement, UFS and PCIe out pending SoC-side support. See [Tarkin board baseline](TARKIN-BOARD-BASELINE.md).
 
 ## Dependency details
 
-The Genio 520/720-EVK v4 series is not self-contained. Its published prerequisites include MT8189 pinmux definitions, timer and UART bindings, XS-PHY binding support, and MT8189 USB controller support. The USB/XHCI port-binding correction is also called out as needed. The Tarkin v2 series relies on the Genio v4 base plus MT8189 clock-controller and Ethernet work, as well as still-pending pinmux and timer dependencies at the time of posting.
+The Genio 520/720-EVK v4 series is not self-contained. Its published prerequisites include MT8189 pinmux definitions, timer and UART bindings, XS-PHY binding support, and MT8189 USB controller support. The USB/XHCI port-binding correction is also called out as needed. Its v4 cover letter says the system/base clock-controller and Ethernet prerequisites were removed because they were already present in the named linux-next base.
 
-These integration-tree and review claims must be rechecked before patch application. A submitted patch is not equivalent to a merged feature.
+The Tarkin v2 series relies on the Genio v4 base plus the MT8189 clock-controller and Ethernet work, as well as pinmux and timer dependencies. Recheck all prerequisites against the exact source tree before patch application.
 
 ## Integration gates
 
