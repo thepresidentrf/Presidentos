@@ -7,17 +7,16 @@ ROOTFS_DIR="${ROOTFS_DIR:-$OUTPUT_DIR/rootfs}"
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
 DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
 DESKTOP_PROFILE="${DESKTOP_PROFILE:-minimal}"
-
-WALLPAPER_URL="https://upload.wikimedia.org/wikipedia/commons/f/f1/Facade_cot%C3%A9_jardin_du_palais_de_l%27%C3%89lys%C3%A9e.jpg"
-WALLPAPER_SHA1="2786fb032d203bf89391ecfb147bff45e494b5d9"
+WALLPAPER_SOURCE="$ROOT_DIR/assets/branding/presidentos-logo-official.png"
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "This build step must run as root (or through sudo)." >&2
   exit 1
 fi
-for dependency in mmdebstrap curl sha1sum; do
+for dependency in mmdebstrap; do
   command -v "$dependency" >/dev/null 2>&1 || { echo "Missing dependency: $dependency" >&2; exit 1; }
 done
+[[ -r "$WALLPAPER_SOURCE" ]] || { echo "Official PRESIDENTOS wallpaper asset is missing: $WALLPAPER_SOURCE" >&2; exit 1; }
 if [[ "$DESKTOP_PROFILE" != "minimal" && "$DESKTOP_PROFILE" != "xfce" ]]; then
   echo "Unsupported DESKTOP_PROFILE: $DESKTOP_PROFILE (expected minimal or xfce)." >&2
   exit 1
@@ -44,14 +43,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-WALLPAPER_TMP="$(mktemp "$OUTPUT_DIR/elysee-wallpaper.XXXXXX.jpg")"
-trap 'rm -f "$WALLPAPER_TMP"; cleanup' EXIT
-curl --fail --location --retry 3 --silent --show-error "$WALLPAPER_URL" -o "$WALLPAPER_TMP"
-printf '%s  %s\n' "$WALLPAPER_SHA1" "$WALLPAPER_TMP" | sha1sum --check --status || {
-  echo "Élysée wallpaper checksum mismatch; refusing to use downloaded file." >&2
-  exit 1
-}
-
 export DEBIAN_FRONTEND=noninteractive
 mmdebstrap --architectures=arm64 --variant=minbase --include="$BASE_PACKAGES" \
   "$DEBIAN_SUITE" "$ROOTFS_DIR" "$DEBIAN_MIRROR"
@@ -60,7 +51,7 @@ install -D -m 0644 "$ROOT_DIR/system/first-config/presidentos-first-config.servi
 install -D -m 0755 "$ROOT_DIR/system/first-config/first_config.py" "$ROOTFS_DIR/usr/lib/presidentos/first_config.py"
 install -D -m 0644 "$ROOT_DIR/system/identity/presidentos-release" "$ROOTFS_DIR/etc/presidentos-release"
 install -D -m 0644 "$ROOT_DIR/system/identity/issue" "$ROOTFS_DIR/etc/issue"
-install -D -m 0644 "$WALLPAPER_TMP" "$ROOTFS_DIR/usr/share/backgrounds/presidentos/elysee.jpg"
+install -D -m 0644 "$WALLPAPER_SOURCE" "$ROOTFS_DIR/usr/share/backgrounds/presidentos/presidentos-logo-official.png"
 install -D -m 0644 "$ROOT_DIR/system/wallpaper/presidentos-wallpaper.conf" "$ROOTFS_DIR/etc/presidentos/wallpaper.conf"
 install -D -m 0644 "$ROOT_DIR/system/wallpaper/README.md" "$ROOTFS_DIR/usr/share/doc/presidentos/wallpaper-attribution.md"
 
