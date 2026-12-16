@@ -184,20 +184,29 @@ class RootfsValidatorTests(unittest.TestCase):
             self.assertIn("elysee.jpg", result.stderr)
 
 
-    def test_rejects_invalid_build_profile_metadata(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = self.make_rootfs(Path(temporary))
-            metadata = root / "etc/presidentos/build-info"
-            metadata.write_text(
-                "PROJECT=PRESIDENTOS\nARCHITECTURE=arm64\n"
-                "BASE_DISTRIBUTION=Debian\nDEBIAN_SUITE=trixie\n"
-                "DESKTOP_PROFILE=unknown\nBUILD_COMMIT=unknown\n"
-                "BUILD_DATE_UTC=2026-12-16T00:00:00Z\n",
-                encoding="utf-8",
-            )
-            result = self.run_validator(root)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("valid desktop profile", result.stderr)
+    def test_rejects_invalid_build_metadata_fields(self):
+        invalid_cases = [
+            ("PROJECT=OTHER", "invalid PROJECT"),
+            ("ARCHITECTURE=amd64", "invalid ARCHITECTURE"),
+            ("BASE_DISTRIBUTION=Ubuntu", "invalid BASE_DISTRIBUTION"),
+            ("DEBIAN_SUITE=not valid", "valid Debian suite"),
+            ("DESKTOP_PROFILE=unknown", "valid desktop profile"),
+            ("BUILD_COMMIT=not-a-commit", "invalid source commit"),
+            ("BUILD_DATE_UTC=not-a-date", "invalid UTC build date"),
+        ]
+        for invalid_line, expected_error in invalid_cases:
+            with self.subTest(invalid_line=invalid_line):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self.make_rootfs(Path(temporary))
+                    metadata = root / "etc/presidentos/build-info"
+                    lines = metadata.read_text(encoding="utf-8").splitlines()
+                    key = invalid_line.split("=", 1)[0]
+                    lines = [line for line in lines if not line.startswith(key + "=")]
+                    lines.append(invalid_line)
+                    metadata.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+                    result = self.run_validator(root)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(expected_error, result.stderr)
 
 
 if __name__ == "__main__":
