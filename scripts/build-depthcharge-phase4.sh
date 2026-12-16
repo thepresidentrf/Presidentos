@@ -98,10 +98,10 @@ for path in root.rglob("*.c"):
     text = path.read_text(encoding="utf-8")
     if "container_of(" not in text or "#include <commonlib/helpers.h>" in text:
         continue
-    marker = "#include <libpayload.h>\n"
-    if marker not in text:
-        raise SystemExit(f"container_of() source lacks expected libpayload include: {path}")
-    text = text.replace(marker, marker + "#include <commonlib/helpers.h>\n", 1)
+    first_include = text.find("#include ")
+    if first_include < 0:
+        raise SystemExit(f"container_of() source has no include insertion point: {path}")
+    text = text[:first_include] + "#include <commonlib/helpers.h>\\n" + text[first_include:]
     path.write_text(text, encoding="utf-8")
     changed.append(str(path.relative_to(root)))
 if not changed:
