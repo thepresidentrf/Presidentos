@@ -35,7 +35,11 @@ BUILD_INFO="$ROOTFS_DIR/etc/presidentos/build-info"
 grep -Fxq 'PROJECT=PRESIDENTOS' "$BUILD_INFO" || fail "build metadata has an invalid project identity"
 grep -Fxq 'ARCHITECTURE=arm64' "$BUILD_INFO" || fail "build metadata has an invalid architecture"
 grep -Fxq 'BASE_DISTRIBUTION=Debian' "$BUILD_INFO" || fail "build metadata has an invalid base distribution"
-grep -Eq '^DEBIAN_SUITE=[a-z0-9-]+check_file etc/issue
+grep -Eq '^DEBIAN_SUITE=[a-z0-9-]+$' "$BUILD_INFO" || fail "build metadata has no valid Debian suite"
+grep -Eq '^DESKTOP_PROFILE=(minimal|xfce)$' "$BUILD_INFO" || fail "build metadata has no valid desktop profile"
+grep -Eq '^BUILD_COMMIT=([0-9a-f]{40}|unknown)$' "$BUILD_INFO" || fail "build metadata has an invalid source commit"
+grep -Eq '^BUILD_DATE_UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' "$BUILD_INFO" || fail "build metadata has an invalid UTC build date"
+check_file etc/issue
 check_file etc/presidentos/wallpaper.conf
 check_file usr/share/backgrounds/presidentos/elysee.jpg
 check_file usr/share/doc/presidentos/wallpaper-attribution.md
