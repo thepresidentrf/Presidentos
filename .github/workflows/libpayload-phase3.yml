@@ -1,0 +1,50 @@
+name: PRESIDENTOS libpayload Phase 3 ARM64 build
+
+on:
+  push:
+    branches:
+      - dev/rebuild-from-zero
+    paths:
+      - "boot/libpayload/**"
+      - "scripts/build-libpayload-phase3.sh"
+      - "docs/boot/LIBPAYLOAD-PHASE3.md"
+      - ".github/workflows/libpayload-phase3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-libpayload:
+    name: Build and stage libpayload ARM64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out PRESIDENTOS
+        uses: actions/checkout@v4
+      - name: Install host and cross-build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git build-essential flex bison libncurses-dev \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu python3
+      - name: Fetch pinned coreboot source
+        run: |
+          git init "$RUNNER_TEMP/coreboot"
+          git -C "$RUNNER_TEMP/coreboot" remote add origin https://github.com/coreboot/coreboot.git
+          git -C "$RUNNER_TEMP/coreboot" fetch --depth=1 origin 42bf1935ff55dd10da1d54091489e923b07c971c
+          git -C "$RUNNER_TEMP/coreboot" checkout --detach FETCH_HEAD
+      - name: Initialize required vboot submodule
+        run: git -C "$RUNNER_TEMP/coreboot" submodule update --init --depth=1 3rdparty/vboot
+      - name: Build and validate ARM64 libpayload
+        env:
+          PRESIDENTOS_OUTPUT_DIR: ${{ github.workspace }}/out/libpayload-phase3
+          PRESIDENTOS_BUILD_JOBS: "2"
+          CROSS_COMPILE_arm64: aarch64-linux-gnu-
+        run: bash scripts/build-libpayload-phase3.sh "$RUNNER_TEMP/coreboot"
+      - name: Upload libpayload ARM64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-libpayload-phase3-arm64
+          path: out/libpayload-phase3/
+          if-no-files-found: error
+          retention-days: 14

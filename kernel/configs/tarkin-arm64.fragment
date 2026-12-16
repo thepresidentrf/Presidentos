@@ -1,0 +1,6 @@
+# Minimal platform selection for the first isolated Tarkin kernel build.
+# This is not a production-ready Chromebook configuration.
+CONFIG_ARCH_MEDIATEK=y
+CONFIG_MODULES=y
+CONFIG_OF=y
+# Built and validated only in isolated CI; not a device-ready configuration.

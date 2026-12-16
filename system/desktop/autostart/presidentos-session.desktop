@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PRESIDENTOS desktop setup
+Comment=Configure the PRESIDENTOS panel and desktop session
+Exec=/usr/lib/presidentos/configure-session.sh
+OnlyShowIn=XFCE;
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

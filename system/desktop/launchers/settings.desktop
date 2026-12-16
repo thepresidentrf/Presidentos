@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Paramètres
+Comment=Configurer PRESIDENTOS
+Exec=xfce4-settings-manager
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;

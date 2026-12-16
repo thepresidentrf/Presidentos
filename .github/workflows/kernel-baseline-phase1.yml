@@ -1,0 +1,39 @@
+name: PRESIDENTOS kernel baseline - Phase 1
+
+on:
+  push:
+    branches:
+      - dev/rebuild-from-zero
+    paths:
+      - "scripts/prepare-kernel-baseline.sh"
+      - ".github/workflows/kernel-baseline-phase1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presidentos-kernel-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fetch-and-verify:
+    name: Fetch pinned linux-next baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out PRESIDENTOS
+        uses: actions/checkout@v4
+      - name: Fetch and verify exact kernel source commit
+        env:
+          BASELINE_OUT: ${{ runner.temp }}/presidentos-kernel-baseline
+        run: |
+          bash -n scripts/prepare-kernel-baseline.sh
+          bash scripts/prepare-kernel-baseline.sh "$BASELINE_OUT"
+      - name: Publish baseline identity report
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-kernel-baseline-phase1
+          path: ${{ runner.temp }}/presidentos-kernel-baseline/kernel-baseline.txt
+          if-no-files-found: error
+          retention-days: 14
