@@ -39,7 +39,7 @@ echo "OK: Tarkin board compatible string"
 if [[ ! -s "$DTS_MAKEFILE" ]]; then
   fail "MediaTek device-tree Makefile is missing"
 fi
-if ! grep -Eq '(^|[[:space:]])mt8189-skywalker-tarkin\\.dtb([[:space:]\\]|$)' "$DTS_MAKEFILE"; then
+if ! grep -Eq '(^|[[:space:]])mt8189-skywalker-tarkin\.dtb([[:space:]]|$)' "$DTS_MAKEFILE"; then
   fail "Tarkin DTB target is not declared in the MediaTek device-tree Makefile"
 fi
 echo "OK: mt8189-skywalker-tarkin.dtb build target is declared"
