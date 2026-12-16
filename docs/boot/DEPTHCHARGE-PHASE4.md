@@ -98,3 +98,23 @@ matching vboot API revision is initialized and exported as expected. Do not
 silence these errors with local stub declarations: the API contract must be
 resolved from the pinned upstream sources.
 
+
+
+## Latest CI result — 2026-12-16 (include-path regression isolated)
+
+The vboot API alignment checks passed on commit `f4734a7ee342278880881bd19122084f0be8f69b`,
+and compilation advanced beyond the previous missing vboot declarations. The
+next failure was `fatal error: arch/arm/boot.h: No such file or directory`.
+
+Inspection of the compiler command showed that the workflow passed
+`CFLAGS="-I.../vboot/firmware/2lib/include"` on the make command line. This
+overrode Depthcharge's normal CFLAGS, removing its source include directories,
+including `-I$(src)/src/`. The header exists in the pinned Depthcharge source
+at `src/arch/arm/boot.h`; this was a build invocation regression, not a
+missing upstream source file.
+
+The build script now patches only the temporary CI checkout's Makefile to
+append the vboot 2lib include path to Depthcharge's native `INCLUDES`
+variable, and no longer overrides `CFLAGS`. This preserves the project's
+standard include paths and compiler options. The next workflow run must verify
+that compilation passes this point and expose any subsequent genuine errors.
