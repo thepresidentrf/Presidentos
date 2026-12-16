@@ -98,6 +98,14 @@ if [[ "$DESKTOP_PROFILE" == "xfce" ]]; then
   mkdir -p "$ROOTFS_DIR/etc/systemd/system"
   ln -sfn /lib/systemd/system/lightdm.service \
     "$ROOTFS_DIR/etc/systemd/system/display-manager.service"
+  mkdir -p "$ROOTFS_DIR/etc/systemd/system/display-manager.service.d"
+  cat > "$ROOTFS_DIR/etc/systemd/system/display-manager.service.d/presidentos-first-config.conf" <<\EOF
+[Unit]
+After=presidentos-first-config.service
+Requires=presidentos-first-config.service
+EOF
+  ln -sfn /lib/systemd/system/graphical.target \
+    "$ROOTFS_DIR/etc/systemd/system/default.target"
 fi
 : > "$ROOTFS_DIR/etc/presidentos/first-boot-pending"
 
