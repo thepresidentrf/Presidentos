@@ -23,6 +23,11 @@ required_files=(
   "system/identity/issue"
   "system/wallpaper/presidentos-wallpaper.conf"
   "system/wallpaper/README.md"
+  "system/desktop/packages.txt"
+  "system/desktop/apply-wallpaper.sh"
+  "system/desktop/autostart/presidentos-wallpaper.desktop"
+  "tests/test_validate_rootfs.py"
+  "tests/test_wallpaper.py"
   "tests/test_first_config.py"
 )
 
