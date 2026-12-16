@@ -67,6 +67,24 @@ def configure_keyboard(layout: str) -> None:
     )
 
 
+def configure_hostname(hostname: str) -> None:
+    run(["hostnamectl", "set-hostname", hostname])
+    hosts_file = Path("/etc/hosts")
+    lines = hosts_file.read_text(encoding="utf-8").splitlines() if hosts_file.exists() else []
+    updated = []
+    replaced = False
+    for line in lines:
+        fields = line.split()
+        if fields and fields[0] == "127.0.1.1":
+            updated.append(f"127.0.1.1\\t{hostname}")
+            replaced = True
+        else:
+            updated.append(line)
+    if not replaced:
+        updated.append(f"127.0.1.1\\t{hostname}")
+    hosts_file.write_text("\\n".join(updated) + "\\n", encoding="utf-8")
+
+
 def create_user() -> None:
     while True:
         username = input("New user name: ").strip().lower()
