@@ -7,14 +7,19 @@ ROOTFS_DIR="${ROOTFS_DIR:-$OUTPUT_DIR/rootfs}"
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
 DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
 
+WALLPAPER_URL="https://upload.wikimedia.org/wikipedia/commons/f/f1/Facade_cot%C3%A9_jardin_du_palais_de_l%27%C3%89lys%C3%A9e.jpg"
+WALLPAPER_SHA1="2786fb032d203bf89391ecfb147bff45e494b5d9"
+
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "This build step must run as root (or through sudo)." >&2
   exit 1
 fi
-if ! command -v mmdebstrap >/dev/null 2>&1; then
-  echo "Missing dependency: mmdebstrap" >&2
-  exit 1
-fi
+for dependency in mmdebstrap curl sha1sum; do
+  if ! command -v "$dependency" >/dev/null 2>&1; then
+    echo "Missing dependency: $dependency" >&2
+    exit 1
+  fi
+done
 if [[ -e "$ROOTFS_DIR" ]]; then
   echo "Refusing to overwrite existing rootfs directory: $ROOTFS_DIR" >&2
   echo "Choose a fresh OUTPUT_DIR or remove the generated output yourself." >&2
@@ -29,6 +34,14 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+
+WALLPAPER_TMP="$(mktemp "$OUTPUT_DIR/elysee-wallpaper.XXXXXX.jpg")"
+trap 'rm -f "$WALLPAPER_TMP"; cleanup' EXIT
+curl --fail --location --retry 3 --silent --show-error "$WALLPAPER_URL" -o "$WALLPAPER_TMP"
+printf '%s  %s\n' "$WALLPAPER_SHA1" "$WALLPAPER_TMP" | sha1sum --check --status || {
+  echo "Élysée wallpaper checksum mismatch; refusing to use downloaded file." >&2
+  exit 1
+}
 
 export DEBIAN_FRONTEND=noninteractive
 mmdebstrap \
@@ -45,6 +58,12 @@ install -D -m 0644 "$ROOT_DIR/system/identity/presidentos-release" \
   "$ROOTFS_DIR/etc/presidentos-release"
 install -D -m 0644 "$ROOT_DIR/system/identity/issue" \
   "$ROOTFS_DIR/etc/issue"
+install -D -m 0644 "$WALLPAPER_TMP" \
+  "$ROOTFS_DIR/usr/share/backgrounds/presidentos/elysee.jpg"
+install -D -m 0644 "$ROOT_DIR/system/wallpaper/presidentos-wallpaper.conf" \
+  "$ROOTFS_DIR/etc/presidentos/wallpaper.conf"
+install -D -m 0644 "$ROOT_DIR/system/wallpaper/README.md" \
+  "$ROOTFS_DIR/usr/share/doc/presidentos/wallpaper-attribution.md"
 
 mkdir -p "$ROOTFS_DIR/etc/presidentos"
 printf '%s\n' "PRESIDENTOS" > "$ROOTFS_DIR/etc/hostname"
