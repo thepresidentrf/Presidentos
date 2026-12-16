@@ -6,15 +6,6 @@ on:
       - "**"
   pull_request:
   workflow_dispatch:
-    inputs:
-      desktop_profile:
-        description: Root filesystem desktop profile
-        required: true
-        default: minimal
-        type: choice
-        options:
-          - minimal
-          - xfce
 
 permissions:
   contents: read
@@ -36,9 +27,15 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
   build-arm64-rootfs:
-    name: Build Debian ARM64 root filesystem
+    name: Build Debian ARM64 root filesystem (${{ matrix.desktop_profile }})
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop_profile:
+          - minimal
+          - xfce
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -48,16 +45,16 @@ jobs:
           sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils debian-archive-keyring
       - name: Build ARM64 root filesystem
         env:
-          DESKTOP_PROFILE: ${{ inputs.desktop_profile || 'minimal' }}
+          DESKTOP_PROFILE: ${{ matrix.desktop_profile }}
         run: sudo --preserve-env=DESKTOP_PROFILE bash scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo bash scripts/validate-rootfs.sh out/rootfs
       - name: Archive root filesystem tree
-        run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}.tar.gz rootfs
+        run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ matrix.desktop_profile }}.tar.gz rootfs
       - name: Upload root filesystem artifact
         uses: actions/upload-artifact@v4
         with:
-          name: presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}
-          path: presidentos-rootfs-arm64-${{ inputs.desktop_profile || 'minimal' }}.tar.gz
+          name: presidentos-rootfs-arm64-${{ matrix.desktop_profile }}
+          path: presidentos-rootfs-arm64-${{ matrix.desktop_profile }}.tar.gz
           if-no-files-found: error
           retention-days: 7
