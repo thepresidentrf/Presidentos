@@ -36,7 +36,7 @@ jobs:
       - name: Install cross-architecture build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support
+          sudo apt-get install -y mmdebstrap qemu-user-static binfmt-support curl coreutils
       - name: Build ARM64 root filesystem
         run: sudo ./scripts/build-rootfs.sh
       - name: Validate root filesystem
