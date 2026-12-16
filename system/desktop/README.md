@@ -4,7 +4,7 @@ The minimal PRESIDENTOS root filesystem remains console-first. This directory de
 
 ## Package set
 
-`packages.txt` lists the initial XFCE, Xorg, LightDM and NetworkManager graphical-session packages. It is a package manifest only: the current rootfs builder does not install it yet.
+`packages.txt` lists the initial XFCE, Xorg, LightDM and NetworkManager graphical-session packages. The rootfs builder can install it with `DESKTOP_PROFILE=xfce`; the default `minimal` profile remains unchanged. This profile is packaged and structurally validated, but has not yet been boot-tested on the Chromebook.
 
 ## Wallpaper integration
 
@@ -20,4 +20,4 @@ This profile must not become the default image until all of the following are tr
 - the wallpaper autostart behaves correctly with the actual monitor identifiers;
 - the complete desktop profile installs and validates in CI.
 
-Installing XFCE packages in an emulated root filesystem is not evidence that the Chromebook's built-in display is supported. The desktop profile is deliberately separate from the minimal ARM64 rootfs.
+Installing XFCE packages in an emulated root filesystem is not evidence that the Chromebook's built-in display is supported. The desktop profile is deliberately separate from the minimal ARM64 rootfs. LightDM is ordered after First Config so the local account is created before graphical login starts.
