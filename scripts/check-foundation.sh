@@ -15,6 +15,7 @@ required_files=(
   "scripts/build-rootfs.sh"
   "scripts/validate-rootfs.sh"
   "scripts/audit-kernel-tree.sh"
+  "scripts/collect-device-baseline.sh"
   "kernel/README.md"
   "docs/platform/KERNEL-BASELINE.md"
   "docs/DESKTOP-PLAN.md"
