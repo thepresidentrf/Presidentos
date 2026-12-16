@@ -53,17 +53,32 @@ The board patch explicitly leaves internal display/panel, GPU, audio, Chromebook
 
 ## PRESIDENTOS implementation state
 
+### Kernel compile result — 2026-12-16
+
+The isolated GitHub Actions kernel build completed successfully.
+
+- Workflow run: https://github.com/thepresidentrf/Presidentos/actions/runs/49808926522
+- Build commit: `77e0f55a5d5448f6652948ef85a8fe0347be8840`
+- Baseline: linux-next `next-20261210`, commit `0caf783ff13f7742f816097f9beab830026a5983`
+- Result: ARM64 `Image`, Tarkin DTB, kernel modules and build metadata were generated.
+- All build, module packaging and artifact upload steps completed successfully.
+- Artifact: [presidentos-tarkin-kernel-arm64](https://github.com/thepresidentrf/Presidentos/actions/runs/49808926522/artifacts/17008484406)
+- Artifact SHA-256: `913838fdee369d54c88c611bc4ae58ab45aadd0958519df73797d0a5c111f5f4`
+- Artifact retention expiry reported by GitHub: 2026-12-30.
+
+The artifact contains the patch application report, ARM64 Image, `mt8189-skywalker-tarkin.dtb`, packaged modules, `.config`, `BUILD-REPORT.txt` and `SHA256SUMS`.
+
+**Validation boundary:** this proves that the selected source and patch set compile together in CI. It does not prove that the Chromebook boots, that its display/GPU/touchpad/Wi-Fi/audio/USB all work, or that the image is ready to install. No firmware or internal storage was modified.
+
 - The repository contains board-baseline documentation and a read-only source-tree audit.
 - Synthetic unit tests validate that audit's pass/fail behavior.
-- The audit is not a kernel build, DTB build, schema validation or hardware test.
-- No upstream kernel source tree or patch queue has yet been imported into the PRESIDENTOS build.
-- The repository/Python checks passed at commit `be0e5519087c16a8f6ab3ddb0918e6c3b8084552`.
-- The minimal and XFCE rootfs jobs in that same workflow run were cancelled before validation; they need a fresh run.
+- The kernel build is isolated in CI; the generated artifact is not installed on a device.
+- The kernel workflow used commit `77e0f55a5d5448f6652948ef85a8fe0347be8840`; later desktop changes on `dev/rebuild-from-zero` are separate from that build.
 
 ## Next gates
 
-1. Reconcile all prerequisites against the exact linux-next commit, including the USB v2/v3 base mismatch.
-2. Record the exact patch revisions and hashes, then import only a coherent series.
-3. Build the Tarkin DTB and validate its bindings against the selected kernel source.
-4. Create a minimal ARM64 kernel configuration only after the actual source tree is present.
-5. Keep all compilation and image generation isolated; no firmware or internal-storage writes.
+1. Inspect the generated `BUILD-REPORT.txt`, `SHA256SUMS`, final kernel configuration and patch application report.
+2. Run kernel DT binding/schema checks for the MT8189/Tarkin DTS against the exact selected source.
+3. Review the configuration for required Chromebook platform features and identify missing drivers without assuming unsupported board wiring.
+4. Continue the rootfs/desktop integration and verify the build pipeline independently.
+5. Keep device boot, firmware changes and internal-storage writes out of this phase; no Chromebook hardware validation has been performed.
