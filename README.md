@@ -37,6 +37,7 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 ## Repository layout
 
 - `docs/` — architecture, decisions, platform research, and build documentation.
+- [Device baseline](docs/platform/DEVICE-BASELINE.md) — reported CM1406 platform details and missing hardware identifiers.
 - [Tarkin platform research](docs/platform/TARKIN.md) — board identity and hardware acceptance matrix.
 - [MT8189 upstream tracker](docs/platform/MT8189-UPSTREAM.md) — kernel patch dependencies and support status.
 - `boot/` — boot-chain integration and platform configuration.
