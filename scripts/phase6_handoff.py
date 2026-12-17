@@ -158,7 +158,7 @@ def main() -> int:
             manifest = build_manifest(args.bundle_dir, args.root_device_source,
                                       args.root_device_id, args.root_device_verified)
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+            args.output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
             print(f"Phase 6 manifest written: {args.output}")
         else:
             validate_manifest(args.bundle_dir, args.manifest)
