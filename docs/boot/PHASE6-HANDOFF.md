@@ -42,11 +42,28 @@ firmware-configuration placeholder and is not deployable.
   evidence is available.
 - A successful host-side archive or manifest check is not a boot test.
 
+## Initial implementation
+
+The first host-side tool is `scripts/phase6_handoff.py`. It supports:
+
+- `create`: calculate SHA-256 and size metadata for the kernel Image, Tarkin
+  DTB, gzip-compressed cpio-newc initramfs, and Debian rootfs archive.
+- `validate`: verify the manifest, artifact identities, rootfs archive markers,
+  and initramfs gzip/cpio-newc signature without extracting or modifying the bundle.
+- Explicit root-device source, identifier, and a verified flag are mandatory.
+  The tool refuses to invent these values.
+
+The Phase 5 bundle does not currently contain an initramfs. The tool therefore
+requires a separately supplied initramfs and verified root-device metadata; it
+does not create either one or pretend that the unresolved platform details are
+known. The cpio check is a format-signature check, not a functional initramfs
+boot test.
+
 ## Acceptance criteria
 
 - [ ] Document the initramfs-to-rootfs contract and unresolved platform inputs.
-- [ ] Implement a deterministic manifest format with SHA-256 identities.
-- [ ] Implement read-only host validation of the handoff bundle.
+- [x] Implement the initial deterministic manifest format with SHA-256 identities (pending CI validation).
+- [x] Implement initial read-only host validation of the handoff bundle (pending CI validation).
 - [ ] Add tests for valid bundles, missing files, checksum mismatch, wrong
       architecture, and unresolved root-device metadata.
 - [ ] Run repository checks and preserve their CI result.
