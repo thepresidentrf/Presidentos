@@ -21,8 +21,9 @@ firmware-configuration placeholder and is not deployable.
 2. Define a machine-readable handoff manifest recording architecture, kernel
    artifact, DTB identity, initramfs format, rootfs archive identity, and checksums.
 3. Add host-side validation for archive structure, manifest consistency, and
-   required early-userspace components. Validation must reject missing or
-   ambiguous rootfs identifiers rather than guessing a partition or device path.
+   required rootfs identity markers and initramfs archive-format signature.
+   Validation must reject missing or ambiguous rootfs identifiers rather than
+   guessing a partition or device path.
 4. Exercise positive and negative fixtures in automated tests.
 5. Keep all generated outputs as CI artifacts for inspection; do not write to
    block devices, firmware regions, or Chromebook internal storage.
@@ -57,17 +58,19 @@ The Phase 5 bundle does not currently contain an initramfs. The tool therefore
 requires a separately supplied initramfs and verified root-device metadata; it
 does not create either one or pretend that the unresolved platform details are
 known. The cpio check is a format-signature check, not a functional initramfs
-boot test.
+boot test. It does not inspect or prove the behavior of an early-userspace
+\`/init\` program. The Phase 5 bundle still has no real initramfs artifact.
 
 ## Acceptance criteria
 
-- [ ] Document the initramfs-to-rootfs contract and unresolved platform inputs.
-- [x] Implement the initial deterministic manifest format with SHA-256 identities (pending CI validation).
-- [x] Implement initial read-only host validation of the handoff bundle (pending CI validation).
-- [ ] Add tests for valid bundles, missing files, checksum mismatch, wrong
-      architecture, and unresolved root-device metadata.
-- [ ] Run repository checks and preserve their CI result.
-- [ ] Update the phase status only from observed test results.
+- [x] Document the initramfs-to-rootfs contract and unresolved platform inputs.
+- [x] Implement the deterministic manifest format with SHA-256 identities.
+- [x] Implement read-only host validation of artifact identities and archive structure.
+- [x] Add positive and negative fixtures for valid bundles, missing files,
+      checksum mismatch, wrong architecture, unresolved root-device metadata,
+      and rootfs archive path traversal.
+- [ ] Run final repository checks and preserve their CI result.
+- [x] Update the phase status from observed test results.
 
 ## Explicit non-goals and safety boundary
 
@@ -80,6 +83,11 @@ been independently established and reviewed.
 
 ## Status
 
-**PLANNED / IMPLEMENTATION NOT YET VALIDATED.** Phase 6 begins with the
-handoff contract and host-side validation work. No bootability or hardware
-compatibility is claimed.
+**HOST-SIDE PHASE 6 IMPLEMENTATION COMPLETE; FINAL CI RUN PENDING.** The
+manifest, read-only validator, archive safety checks, and positive/negative
+test fixtures are implemented. Completion applies only to the reproducible
+host-side validation scope. The Phase 5 bundle still lacks a real initramfs,
+and the Tarkin root-device source, FIT metadata, Depthcharge arguments, and
+board/SKU matching remain unresolved. No bootability or hardware compatibility
+is claimed. These platform-specific items are release blockers for any later
+boot-integration milestone, not items that can safely be guessed in this phase.
