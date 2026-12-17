@@ -1,0 +1,63 @@
+name: PRESIDENTOS Phase 5 ARM64 integration bundle
+
+on:
+  workflow_run:
+    workflows:
+      - PRESIDENTOS Depthcharge Phase 4 ARM64 compile validation
+    types:
+      - completed
+    branches:
+      - dev/rebuild-from-zero
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: presidentos-phase5-integration
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CROSS_COMPILE: aarch64-linux-gnu-
+      JOBS: "2"
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Check out the exact Phase 4 source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Install rootfs and kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential device-tree-compiler flex gcc-aarch64-linux-gnu libelf-dev libncurses-dev libssl-dev python3-dev python3-venv rsync mmdebstrap qemu-user-static binfmt-support curl coreutils debian-archive-keyring
+      - name: Download Depthcharge compile-validation artifact from triggering run
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-depthcharge-phase4-compile-validation
+          path: out/depthcharge-phase4
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and validate XFCE ARM64 root filesystem
+        run: |
+          sudo env DESKTOP_PROFILE=xfce OUTPUT_DIR="${GITHUB_WORKSPACE}/out/rootfs-build" ROOTFS_DIR="${GITHUB_WORKSPACE}/out/rootfs-build/rootfs" bash scripts/build-rootfs.sh
+          sudo bash scripts/validate-rootfs.sh out/rootfs-build/rootfs
+      - name: Fetch pinned linux-next baseline
+        run: bash scripts/prepare-kernel-baseline.sh "$RUNNER_TEMP/presidentos-linux"
+      - name: Integrate MT8189 and Tarkin patch series
+        run: bash scripts/integrate-kernel-patches.sh "$RUNNER_TEMP/presidentos-linux/linux-next" "$RUNNER_TEMP/presidentos-patches"
+      - name: Build ARM64 kernel, modules, and Tarkin DTB
+        run: |
+          bash scripts/build-kernel-tarkin.sh "$RUNNER_TEMP/presidentos-linux/linux-next" "$RUNNER_TEMP/presidentos-kernel-build"
+          tar -C "$RUNNER_TEMP/presidentos-kernel-build" -czf "$RUNNER_TEMP/presidentos-kernel-build/modules-root.tar.gz" modules-root
+      - name: Assemble Phase 5 integration bundle
+        run: |
+          bash scripts/assemble-phase5.sh \
+            "$RUNNER_TEMP/presidentos-rootfs-placeholder" \
+            "$RUNNER_TEMP/presidentos-kernel-build" \
+            "$GITHUB_WORKSPACE/out/depthcharge-phase4" \
+            "$GITHUB_WORKSPACE/out/presidentos-phase5-integration"

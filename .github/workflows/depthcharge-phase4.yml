@@ -10,7 +10,7 @@ on:
       - "scripts/prepare-depthcharge-phase2.py"
       - "scripts/build-depthcharge-phase4.sh"
       - "docs/boot/DEPTHCHARGE-PHASE4.md"
-      - ".github/workflows/depthcharge-phase4.yml"
+      - ".github/workflows/depthcharge-phase4.yml"\n      - "scripts/assemble-phase5.sh"\n      - "docs/boot/PHASE5-INTEGRATION.md"\n      - ".github/workflows/phase5-integration.yml"
   workflow_dispatch:
 
 permissions:
