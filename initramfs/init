@@ -1,0 +1,47 @@
+#!/bin/busybox sh
+# PRESIDENTOS early userspace. This script never guesses a root partition.
+PATH=/bin
+export PATH
+
+fail() {
+  echo "PRESIDENTOS initramfs: $*" >/dev/console
+  exec sh
+}
+
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || fail "cannot mount devtmpfs"
+mount -t proc proc /proc 2>/dev/null || fail "cannot mount proc"
+mount -t sysfs sysfs /sys 2>/dev/null || fail "cannot mount sysfs"
+
+ROOT_DEVICE=""
+ROOT_FSTYPE=""
+for argument in $(cat /proc/cmdline); do
+  case "$argument" in
+    root=*) ROOT_DEVICE="${argument#root=}" ;;
+    rootfstype=*) ROOT_FSTYPE="${argument#rootfstype=}" ;;
+  esac
+done
+
+case "$ROOT_DEVICE" in
+  /dev/*) ;;
+  *) fail "kernel command line must provide an explicit root=/dev/... device; no guessing is permitted" ;;
+esac
+case "$ROOT_DEVICE" in
+  *..*|*' '*|*'\t'*) fail "invalid root device argument" ;;
+esac
+
+attempt=0
+while [ ! -b "$ROOT_DEVICE" ] && [ "$attempt" -lt 30 ]; do
+  sleep 1
+  attempt=$((attempt + 1))
+done
+[ -b "$ROOT_DEVICE" ] || fail "explicit root device did not appear: $ROOT_DEVICE"
+
+mkdir -p /newroot
+if [ -n "$ROOT_FSTYPE" ]; then
+  mount -t "$ROOT_FSTYPE" -o rw "$ROOT_DEVICE" /newroot || fail "cannot mount root filesystem"
+else
+  mount -o rw "$ROOT_DEVICE" /newroot || fail "cannot mount root filesystem (rootfstype unspecified)"
+fi
+
+[ -x /newroot/sbin/init ] || fail "root filesystem has no executable /sbin/init"
+exec switch_root /newroot /sbin/init
