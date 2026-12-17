@@ -116,10 +116,12 @@ jobs:
           tar -C "$RUNNER_TEMP/presidentos-kernel-build" -czf "$RUNNER_TEMP/presidentos-kernel-build/modules-root.tar.gz" modules-root
       - name: Assemble Phase 5 integration bundle
         run: |
-          bash scripts/assemble-phase5.sh \
+          sudo bash scripts/assemble-phase5.sh \
             "$GITHUB_WORKSPACE/out/rootfs-build/rootfs" \
             "$RUNNER_TEMP/presidentos-kernel-build" \
             "$GITHUB_WORKSPACE/out/depthcharge-phase4" \
+            "$GITHUB_WORKSPACE/out/presidentos-phase5-integration"
+          sudo chown -R "$(id -u):$(id -g)" \
             "$GITHUB_WORKSPACE/out/presidentos-phase5-integration"
       - name: Upload Phase 5 compile-validation bundle
         uses: actions/upload-artifact@v4
