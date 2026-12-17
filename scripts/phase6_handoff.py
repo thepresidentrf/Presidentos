@@ -50,17 +50,27 @@ def safe_bundle_file(root: Path, relative: str) -> Path:
 def inspect_rootfs(path: Path) -> None:
     try:
         with tarfile.open(path, "r:gz") as archive:
-            names = set()
+            entries = {}
             for member in archive.getmembers():
-                name = member.name.lstrip("./")
-                parts = PurePosixPath(name).parts
-                if PurePosixPath(member.name).is_absolute() or ".." in parts:
+                raw_name = member.name
+                while raw_name.startswith("./"):
+                    raw_name = raw_name[2:]
+                member_path = PurePosixPath(raw_name)
+                if member_path.is_absolute() or ".." in member_path.parts:
                     raise HandoffError(f"unsafe path in rootfs archive: {member.name}")
-                names.add(name.rstrip("/"))
-            if "etc/presidentos-release" not in names:
-                raise HandoffError("rootfs archive lacks etc/presidentos-release")
-            if "etc/presidentos/build-info" not in names:
-                raise HandoffError("rootfs archive lacks etc/presidentos/build-info")
+                name = str(member_path).rstrip("/")
+                if not name:
+                    continue
+                if name in entries:
+                    raise HandoffError(f"duplicate path in rootfs archive: {name}")
+                entries[name] = member
+                if member.issym() or member.islnk():
+                    link = PurePosixPath(member.linkname)
+                    if link.is_absolute() or ".." in link.parts:
+                        raise HandoffError(f"unsafe link in rootfs archive: {member.name}")
+            for required in ("etc/presidentos-release", "etc/presidentos/build-info"):
+                if required not in entries or not entries[required].isfile():
+                    raise HandoffError(f"rootfs archive lacks regular file {required}")
     except (tarfile.TarError, OSError) as exc:
         raise HandoffError(f"invalid rootfs tar.gz: {exc}") from exc
 
