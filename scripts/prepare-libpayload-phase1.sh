@@ -45,14 +45,18 @@ require_line() {
   fi
 }
 require_line "CONFIG_LP_ARCH_ARM64=y"
+require_line "CONFIG_LP_VBOOT_LIB=y"
+require_line "CONFIG_LP_VBOOT_TPM2_MODE=y"
+require_line "CONFIG_LP_TIMER_ARM64_ARCH=y"
 require_line "CONFIG_LP_SKIP_CONSOLE_INIT=y"
+require_line "CONFIG_LP_SERIAL_CONSOLE=y"
+require_line "CONFIG_LP_8250_SERIAL_CONSOLE=y"
 require_line "CONFIG_LP_COREBOOT_VIDEO_CONSOLE=y"
 require_line "CONFIG_LP_USB=y"
 require_line "CONFIG_LP_USB_EHCI=y"
 require_line "CONFIG_LP_USB_XHCI=y"
 require_line "CONFIG_LP_ARM64_A53_ERRATUM_843419=y"
 require_line "# CONFIG_LP_STORAGE is not set"
-require_line "# CONFIG_LP_SERIAL_CONSOLE is not set"
 
 if grep -Eq '^CONFIG_LP_ARCH_X86(_32|_64)?=y$' "$generated"; then
   echo "Unexpected x86 architecture enabled in ARM64 configuration." >&2
