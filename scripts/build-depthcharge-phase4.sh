@@ -33,6 +33,16 @@ PRESIDENTOS_OUTPUT_DIR="$LP_OUTPUT" PRESIDENTOS_BUILD_JOBS="$JOBS" \
 LIBPAYLOAD_DIR="$LP_OUTPUT/stage/libpayload"
 [[ -s "$LIBPAYLOAD_DIR/lib/libpayload.a" && -s "$LIBPAYLOAD_DIR/libpayload.config" ]] || fail "Phase 3 libpayload install is incomplete."
 
+# lpgcc uses a controlled include search path and does not forward arbitrary
+# Makefile INCLUDES into its final compiler invocation. Stage the two small,
+# pinned vboot NV API headers in libpayload's public vboot include directory,
+# which lpgcc already exposes to every Depthcharge C compilation.
+VBOOT_2LIB_INCLUDE="$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include"
+for header in 2nvstorage.h 2nvstorage_params.h; do
+  [[ -s "$VBOOT_2LIB_INCLUDE/$header" ]] || fail "Missing pinned vboot header: $header"
+  install -m 0644 "$VBOOT_2LIB_INCLUDE/$header" "$LIBPAYLOAD_DIR/vboot/include/$header"
+done
+
 CONFIG_DIR="$WORK_DIR/depthcharge-phase2"
 python3 "$ROOT/scripts/prepare-depthcharge-phase2.py" "$DEPTHCHARGE_ROOT" --output "$CONFIG_DIR"
 MERGED_CONFIG="$CONFIG_DIR/depthcharge-tarkin.config"
