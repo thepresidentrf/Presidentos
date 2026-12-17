@@ -2,7 +2,7 @@
 
 PRESIDENTOS is an experimental operating-system project whose first non-negotiable target is the ASUS Tarkin Chromebook (Google Skywalker / MediaTek MT8189).
 
-> **Status:** early implementation. The Debian ARM64 root-filesystem builder, local first-boot setup, desktop profile and read-only diagnostics are in the repository. No complete Chromebook boot image or working hardware support is claimed yet.
+> **Status:** ARM64 compile-validation and integration bundle completed in CI. Debian ARM64 rootfs profiles, the Tarkin kernel/DTB build, and a Depthcharge compile-validation artifact have been generated. **No complete Chromebook boot image, deployable bootloader, or successful hardware boot is claimed.**
 
 ## Non-negotiable goals
 
@@ -21,27 +21,28 @@ Debian is the userspace and package foundation; it is not a claim that Debian's 
 
 ## Implemented foundation
 
-- `scripts/build-rootfs.sh` creates a minimal Debian ARM64 root filesystem using mmdebstrap and supports an optional XFCE profile.
+- `scripts/build-rootfs.sh` creates minimal and XFCE Debian ARM64 root filesystems.
 - `system/first-config/` contains the first-boot systemd service and local setup program.
 - First Config collects language, time zone, keyboard layout, hostname and a local user account.
 - Password policy is enforced before account creation; credentials are passed directly to `chpasswd` and are not written to project files or sent to a remote server.
 - `system/identity/` defines PRESIDENTOS release metadata and the console banner.
-- `system/wallpaper/` defines the default Élysée wallpaper and its source attribution.
+- `system/wallpaper/` and `system/desktop/` define desktop branding and wallpaper setup.
 - `scripts/validate-rootfs.sh` performs read-only structural checks on a generated root filesystem.
 - `scripts/audit-kernel-tree.sh` checks whether a Linux source tree contains expected MT8189/Tarkin device-tree files.
 - `scripts/collect-device-baseline.sh` collects a privacy-conscious, read-only hardware inventory.
 - `scripts/presidentos-healthcheck.sh` provides a read-only system diagnostic without reporting serial numbers or MAC addresses.
-- `kernel/SOURCES.md` tracks candidate upstream MT8189/Tarkin work and integration gates.
+- ARM64 Linux kernel, modules, and Tarkin DTB compile-validation jobs are defined in CI.
+- Depthcharge ARM64 compile/link validation is present, but its artifact uses a synthetic firmware-configuration placeholder and is **not deployable**.
+- `scripts/assemble-phase5.sh` assembles a traceable Phase 5 compile-validation bundle with SHA-256 checksums.
 - `tests/` contains automated validation tests.
-- GitHub Actions checks shell syntax, Python syntax, project files and unit tests, then builds minimal and XFCE Debian ARM64 rootfs artifacts on the development branch.
 
-See [the build guide](docs/BUILDING.md) for requirements and limitations.
+See [the build guide](docs/BUILDING.md) and [the Phase 5 integration notes](docs/boot/PHASE5-INTEGRATION.md) for limitations.
 
 ## Hardware validation
 
 Track each feature separately: boot handoff, storage, display, graphics, keyboard, touchpad, Wi-Fi, Bluetooth, audio, camera, USB/USB-C, battery, suspend, and power management.
 
-A successful compilation is not proof of hardware compatibility. Do not claim PRESIDENTOS boots until it has been tested on the actual target Chromebook.
+A successful compilation is not proof of hardware compatibility. Do not claim PRESIDENTOS boots until it has been tested on the actual target Chromebook through a separately reviewed and safe test plan.
 
 ## Project principles
 
@@ -57,25 +58,27 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 - `docs/` — architecture, decisions, platform research, and build documentation.
 - `scripts/` — safe development, diagnostics and build helpers.
 - `system/first-config/` — first-boot locale, account, hostname, and network setup.
-- `tests/` — automated tests and validation.
-- `kernel/` — kernel source research and integration records.
+- `system/desktop/` — desktop session and branding setup.
+- `tests/` — automated validation and regression tests.
+- `kernel/` and `boot/` — kernel and boot-component build definitions.
 
 ## Current milestone
 
-**M2 — First userspace implementation**
+**M3 — ARM64 compile-validation integration (Phase 5 complete)**
 
-- [x] Establish the clean development branch and project architecture.
-- [x] Record Linux as the kernel choice and Debian ARM64 as the userspace foundation.
-- [x] Add the ARM64 root-filesystem build script and minimal/XFCE profiles.
-- [x] Add local first-boot account and locale configuration.
-- [x] Add password validation and rollback for failed account setup.
-- [x] Add Python and shell validation in GitHub Actions.
-- [x] Add read-only rootfs and device diagnostic helpers.
-- [ ] Run and verify the current ARM64 root-filesystem build artifacts.
-- [ ] Pin the exact MT8189/Tarkin kernel source and patch dependencies.
-- [ ] Implement Chromebook-specific kernel/DTB packaging after boot requirements are verified.
-- [ ] Validate essential peripherals on the actual Chromebook.
+- [x] Build minimal and XFCE Debian ARM64 rootfs artifacts in CI.
+- [x] Build the ARM64 Linux kernel, modules, and Tarkin MT8189 DTB in CI.
+- [x] Compile/link the ARM64 Depthcharge source for validation.
+- [x] Assemble the Phase 5 integration bundle and generate SHA-256 checksums.
+- [x] Run the corrected Phase 5 workflow successfully on `dev/rebuild-from-zero`.
+- [ ] Replace the synthetic Depthcharge firmware-configuration placeholder with a real, reviewed Tarkin configuration from authoritative board sources.
+- [ ] Establish and validate the board-specific boot-chain contract; no boot container or firmware payload is currently claimed.
+- [ ] Validate essential peripherals on the actual Chromebook only after a separately reviewed safe test plan.
+
+**Phase 6 — initramfs and rootfs handoff validation (started)**
+
+The Phase 6 scope is recorded in [PHASE6-HANDOFF.md](docs/boot/PHASE6-HANDOFF.md). Work will focus on a deterministic handoff manifest, read-only host-side bundle validation, and automated test fixtures. Board-specific boot arguments and root-device identifiers must come from verified sources; they will not be guessed.
 
 ## Disclaimer
 
-PRESIDENTOS is experimental, not a production operating system. Early code and documentation are subject to change.
+PRESIDENTOS is experimental, not a production operating system. Phase 5 outputs are compile-validation artifacts only. They are not bootable or installable and must not be flashed or used for device testing.
