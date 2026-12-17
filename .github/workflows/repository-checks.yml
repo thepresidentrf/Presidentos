@@ -75,11 +75,11 @@ jobs:
       - name: Install native initramfs build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y binutils cpio gzip dpkg-dev
+          sudo apt-get install -y binutils cpio gzip dpkg-dev debian-archive-keyring
       - name: Download Debian ARM64 static BusyBox
         run: |
           mkdir -p "$RUNNER_TEMP/busybox-arm64" "$RUNNER_TEMP/apt-arm64/lists/partial"
-          printf '%s\\n' 'deb [arch=arm64] https://deb.debian.org/debian bookworm main' > "$RUNNER_TEMP/debian-arm64.list"
+          printf '%s\n' 'deb [arch=arm64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian bookworm main' > "$RUNNER_TEMP/debian-arm64.list"
           apt_opts=(
             -o "Dir::Etc::sourcelist=$RUNNER_TEMP/debian-arm64.list"
             -o "Dir::Etc::sourceparts=-"
