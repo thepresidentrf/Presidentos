@@ -28,7 +28,9 @@ fi
 
 mkdir -p "$STAGING_DIR"/{bin,dev,proc,sys,newroot}
 install -m 0755 "$BUSYBOX_BIN" "$STAGING_DIR/bin/busybox"
-ln -s busybox "$STAGING_DIR/bin/sh"
+for applet in sh mount cat sleep switch_root; do
+  ln -sfn busybox "$STAGING_DIR/bin/$applet"
+done
 install -m 0755 "$ROOT_DIR/initramfs/init" "$STAGING_DIR/init"
 
 (
