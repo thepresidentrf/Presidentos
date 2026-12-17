@@ -75,9 +75,9 @@ A successful compilation is not proof of hardware compatibility. Do not claim PR
 - [ ] Establish and validate the board-specific boot-chain contract; no boot container or firmware payload is currently claimed.
 - [ ] Validate essential peripherals on the actual Chromebook only after a separately reviewed safe test plan.
 
-**Phase 6 — initramfs and rootfs handoff validation (started)**
+**Phase 6 — host-side initramfs/rootfs handoff validation (implementation complete; final CI pending)**
 
-The Phase 6 scope is recorded in [PHASE6-HANDOFF.md](docs/boot/PHASE6-HANDOFF.md). Work will focus on a deterministic handoff manifest, read-only host-side bundle validation, and automated test fixtures. Board-specific boot arguments and root-device identifiers must come from verified sources; they will not be guessed.
+The deterministic SHA-256 handoff manifest, read-only artifact/archive validator, archive path-safety checks, and positive/negative test fixtures are implemented on `dev/rebuild-from-zero`. This closes the host-side validation scope only. The Phase 5 bundle still lacks a real initramfs, and Tarkin-specific root-device metadata, FIT details, Depthcharge arguments, and board/SKU matching remain unresolved. No bootability or hardware support is claimed. See [the Phase 6 handoff record](docs/boot/PHASE6-HANDOFF.md).
 
 ## Disclaimer
 
