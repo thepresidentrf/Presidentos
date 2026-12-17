@@ -53,14 +53,18 @@ fi
 for setting in \
   "CONFIG_LP_ARCH_ARM64=y" \
   "CONFIG_LP_GPL=y" \
+  "CONFIG_LP_VBOOT_LIB=y" \
+  "CONFIG_LP_VBOOT_TPM2_MODE=y" \
+  "CONFIG_LP_TIMER_ARM64_ARCH=y" \
   "CONFIG_LP_SKIP_CONSOLE_INIT=y" \
+  "CONFIG_LP_SERIAL_CONSOLE=y" \
+  "CONFIG_LP_8250_SERIAL_CONSOLE=y" \
   "CONFIG_LP_COREBOOT_VIDEO_CONSOLE=y" \
   "CONFIG_LP_USB=y" \
   "CONFIG_LP_USB_EHCI=y" \
   "CONFIG_LP_USB_XHCI=y" \
   "CONFIG_LP_ARM64_A53_ERRATUM_843419=y" \
-  "# CONFIG_LP_STORAGE is not set" \
-  "# CONFIG_LP_SERIAL_CONSOLE is not set"; do
+  "# CONFIG_LP_STORAGE is not set"; do
   if ! grep -Fxq "$setting" "$generated"; then
     echo "Missing required setting in generated .config: $setting" >&2
     exit 1
@@ -78,6 +82,8 @@ make -C "$libpayload" install \
 installed="$OUTPUT_DIR/stage/libpayload"
 for required in \
   "$installed/lib/libpayload.a" \
+  "$installed/lib/vboot_fw.a" \
+  "$installed/lib/tlcl.a" \
   "$installed/lib/libpayload.ldscript" \
   "$installed/include/libpayload.h" \
   "$installed/bin/lpgcc" \

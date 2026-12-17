@@ -137,3 +137,16 @@ verifies the actual declaration rather than searching for the obsolete name.
 This is a narrow source-compatibility patch for compile validation; the next
 CI run must confirm it compiles and reveal any further issues. No firmware
 image or device-ready bootloader is claimed.
+
+
+## Link-stage dependency diagnosis — 2026-12-17
+
+The run on commit 6863b425d139a234ea55fb59b0b6d77f0c7027a0 passed source compilation but failed at the final link. The unresolved symbols identified three omissions in the Phase 3 libpayload profile:
+
+- vboot API and TPM functions: the upstream vboot_fw.a and tlcl.a libraries were not enabled because CONFIG_LP_VBOOT_LIB was unset. This also omitted libpayload's vboot_get_context() implementation.
+- timer_raw_value() and timer_hz(): the ARM64 architectural timer driver was not selected.
+- serial_console_init() and serial output functions: the generic serial console implementation was disabled.
+
+The Phase 3 defconfig now enables the upstream vboot/TPM libraries, the ARM64 architectural timer, and the generic 8250-compatible serial console. Phase 3 verifies that the vboot and TPM archives exist. Phase 4 independently checks the resolved configuration and staged archives before attempting the Depthcharge link. No stub symbols are added.
+
+This remains a compile/link validation configuration. The ARM timer's frequency initialization and the physical Tarkin UART's compatibility must be confirmed in a real, separately reviewed hardware integration. A successful CI link will not make the synthetic-static-FW-config artifact deployable.

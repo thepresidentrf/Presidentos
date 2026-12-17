@@ -31,7 +31,15 @@ LP_OUTPUT="$WORK_DIR/libpayload"
 PRESIDENTOS_OUTPUT_DIR="$LP_OUTPUT" PRESIDENTOS_BUILD_JOBS="$JOBS" \
   bash "$ROOT/scripts/build-libpayload-phase3.sh" "$COREBOOT_ROOT"
 LIBPAYLOAD_DIR="$LP_OUTPUT/stage/libpayload"
-[[ -s "$LIBPAYLOAD_DIR/lib/libpayload.a" && -s "$LIBPAYLOAD_DIR/libpayload.config" ]] || fail "Phase 3 libpayload install is incomplete."
+[[ -s "$LIBPAYLOAD_DIR/lib/libpayload.a" && -s "$LIBPAYLOAD_DIR/lib/vboot_fw.a" && -s "$LIBPAYLOAD_DIR/lib/tlcl.a" && -s "$LIBPAYLOAD_DIR/libpayload.config" ]] || fail "Phase 3 libpayload install is incomplete or missing vboot/TPM archives."
+for setting in \
+  "CONFIG_LP_VBOOT_LIB=y" \
+  "CONFIG_LP_VBOOT_TPM2_MODE=y" \
+  "CONFIG_LP_TIMER_ARM64_ARCH=y" \
+  "CONFIG_LP_SERIAL_CONSOLE=y" \
+  "CONFIG_LP_8250_SERIAL_CONSOLE=y"; do
+  grep -Fxq "$setting" "$LIBPAYLOAD_DIR/libpayload.config" || fail "Phase 3 libpayload is missing required Depthcharge dependency: $setting"
+done
 
 # lpgcc uses a controlled include search path and does not forward arbitrary
 # Makefile INCLUDES into its final compiler invocation. Stage the two small,

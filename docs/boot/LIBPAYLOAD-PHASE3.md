@@ -57,3 +57,10 @@ This is not a Depthcharge binary, coreboot firmware image, Chromebook boot
 image, or hardware boot test. Nothing is flashed and no Chromebook storage
 or firmware is modified. The generated library is an intermediate build
 artifact, not a standalone bootloader.
+
+
+## Depthcharge interfaces included for compile validation
+
+The Phase 3 profile now builds the upstream vboot firmware and TPM libraries (CONFIG_LP_VBOOT_LIB=y and TPM 2.0 mode). These provide the real vboot API and TPM symbols consumed by the pinned Depthcharge source; the Phase 4 script checks that both archives are staged before compiling.
+
+The profile also includes the ARM architectural timer implementation and the generic 8250-compatible serial console implementation. The timer driver reads the ARM architectural counter and requires the counter frequency register to be initialized by earlier firmware. The serial implementation uses the coreboot serial descriptor and is not proof that the Tarkin board's physical UART wiring or register compatibility has been validated. These are compile/link dependencies only at this stage; hardware behavior remains unverified.
