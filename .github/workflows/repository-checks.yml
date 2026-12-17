@@ -24,7 +24,7 @@ jobs:
       - name: Validate foundation files
         run: bash scripts/check-foundation.sh
       - name: Check shell syntax
-        run: bash -n scripts/assemble-phase5.sh scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh scripts/build-kernel-tarkin-dtb.sh scripts/build-kernel-tarkin.sh scripts/prepare-kernel-baseline.sh scripts/integrate-kernel-patches.sh scripts/collect-device-baseline.sh scripts/presidentos-healthcheck.sh system/desktop/apply-wallpaper.sh
+        run: bash -n scripts/assemble-phase5.sh scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh scripts/build-kernel-tarkin-dtb.sh scripts/build-kernel-tarkin.sh scripts/prepare-kernel-baseline.sh scripts/integrate-kernel-patches.sh scripts/collect-device-baseline.sh scripts/presidentos-healthcheck.sh scripts/build-initramfs-arm64.sh initramfs/init system/desktop/apply-wallpaper.sh
       - name: Check Python syntax
         run: python3 -m py_compile system/first-config/first_config.py scripts/phase6_handoff.py tests/test_phase6_handoff.py tests/test_first_config.py tests/test_kernel_audit.py tests/test_kernel_build_script.py tests/test_kernel_full_build_script.py tests/test_kernel_patch_integration.py tests/test_validate_rootfs.py tests/test_wallpaper.py tests/test_healthcheck.py tests/test_phase5_assembly.py
       - name: Run unit tests
@@ -63,6 +63,44 @@ jobs:
           path: presidentos-rootfs-arm64-${{ matrix.desktop_profile }}.tar.gz
           if-no-files-found: error
           retention-days: 7
+
+  build-arm64-initramfs:
+    name: Build standalone ARM64 initramfs
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install cpio and cross-architecture package support
+        run: |
+          sudo dpkg --add-architecture arm64
+          sudo apt-get update
+          sudo apt-get install -y binutils cpio gzip dpkg-dev
+      - name: Download Debian ARM64 static BusyBox
+        run: |
+          mkdir -p "$RUNNER_TEMP/busybox-arm64"
+          cd "$RUNNER_TEMP/busybox-arm64"
+          apt-get download busybox-static:arm64
+          package="$(find . -maxdepth 1 -name 'busybox-static_*_arm64.deb' -print -quit)"
+          test -n "$package"
+          dpkg-deb -x "$package" extracted
+          test -x extracted/bin/busybox
+      - name: Build ARM64 initramfs archive
+        env:
+          BUSYBOX_BIN: ${{ runner.temp }}/busybox-arm64/extracted/bin/busybox
+          OUTPUT_DIR: ${{ runner.temp }}/presidentos-initramfs
+        run: bash scripts/build-initramfs-arm64.sh
+      - name: Upload initramfs build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-initramfs-arm64
+          path: |
+            ${{ runner.temp }}/presidentos-initramfs/initramfs-arm64.cpio.gz
+            ${{ runner.temp }}/presidentos-initramfs/BUILD-INFO.txt
+            ${{ runner.temp }}/presidentos-initramfs/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
 
   kernel-integration-build:
     name: Integrate MT8189 patches and compile Tarkin ARM64 kernel
