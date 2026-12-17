@@ -210,7 +210,7 @@ make -C "$DEPTHCHARGE_ROOT" -j"$JOBS" V=1 depthcharge \
   EC_HEADERS="$EC_ROOT/include" \
   COREBOOT_HEADERS="$COREBOOT_ROOT/src/commonlib/include"
 
-BINARY="$BUILD_DIR/depthcharge"
+BINARY="$BUILD_DIR/depthcharge.elf"
 [[ -s "$BINARY" ]] || fail "Depthcharge target did not produce the expected binary."
 if ! aarch64-linux-gnu-readelf -h "$BINARY" | grep -Eq 'Machine:.*AArch64'; then
   fail "Depthcharge output is not an AArch64 ELF."
