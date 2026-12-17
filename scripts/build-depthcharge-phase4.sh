@@ -38,10 +38,10 @@ LIBPAYLOAD_DIR="$LP_OUTPUT/stage/libpayload"
 # pinned vboot NV API headers in libpayload's public vboot include directory,
 # which lpgcc already exposes to every Depthcharge C compilation.
 VBOOT_2LIB_INCLUDE="$COREBOOT_ROOT/3rdparty/vboot/firmware/2lib/include"
-for header in 2nvstorage.h 2nvstorage_params.h; do
-  [[ -s "$VBOOT_2LIB_INCLUDE/$header" ]] || fail "Missing pinned vboot header: $header"
-  install -m 0644 "$VBOOT_2LIB_INCLUDE/$header" "$LIBPAYLOAD_DIR/vboot/include/$header"
-done
+[[ -s "$VBOOT_2LIB_INCLUDE/2nvstorage.h" ]] || fail "Missing pinned vboot header: 2nvstorage.h"
+# Copy the complete pinned public 2lib include set: the exact vboot revision
+# may keep enum declarations in a different header layout.
+find "$VBOOT_2LIB_INCLUDE" -maxdepth 1 -type f -name '*.h' -exec install -m 0644 {} "$LIBPAYLOAD_DIR/vboot/include/" \;
 
 CONFIG_DIR="$WORK_DIR/depthcharge-phase2"
 python3 "$ROOT/scripts/prepare-depthcharge-phase2.py" "$DEPTHCHARGE_ROOT" --output "$CONFIG_DIR"
