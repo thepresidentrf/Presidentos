@@ -63,7 +63,7 @@ class Phase6HandoffTests(unittest.TestCase):
             base = Path(temp)
             bundle = self.make_bundle(base)
             manifest = self.write_manifest(bundle, base)
-            (bundle / "kernel/Image").write_bytes(b"changed")
+            (bundle / "kernel/Image").write_bytes(b"kernel-image-altered")
             with self.assertRaisesRegex(phase6.HandoffError, "SHA-256 mismatch"):
                 phase6.validate_manifest(bundle, manifest)
 
