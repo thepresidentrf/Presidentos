@@ -78,6 +78,20 @@ class Phase6HandoffTests(unittest.TestCase):
             with self.assertRaisesRegex(phase6.HandoffError, "architecture"):
                 phase6.validate_manifest(bundle, manifest)
 
+    def test_rootfs_path_traversal_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            bundle = self.make_bundle(base)
+            rootfs = bundle / "rootfs/rootfs-arm64.tar.gz"
+            with tarfile.open(rootfs, "w:gz") as archive:
+                import io
+                payload = b"malicious"
+                info = tarfile.TarInfo("../../etc/presidentos-release")
+                info.size = len(payload)
+                archive.addfile(info, io.BytesIO(payload))
+            with self.assertRaisesRegex(phase6.HandoffError, "unsafe path"):
+                phase6.inspect_rootfs(rootfs)
+
     def test_unverified_root_device_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
