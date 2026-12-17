@@ -45,6 +45,24 @@ firmware-configuration placeholder and is not deployable.
 
 ## Initial implementation
 
+The initial ARM64 initramfs builder is now present:
+
+- `initramfs/init` is the early-userspace entry point. It mounts devtmpfs,
+  proc, and sysfs, then accepts only an explicit `root=/dev/...` device
+  supplied on the kernel command line. It waits briefly for that exact block
+  device, mounts it, checks for `/sbin/init`, and hands off with BusyBox
+  `switch_root`. It never scans for or guesses a root partition.
+- `scripts/build-initramfs-arm64.sh` packages that script with a statically
+  linked AArch64 BusyBox into a gzip-compressed cpio-newc archive. It rejects
+  non-AArch64 or dynamically linked BusyBox binaries and refuses to overwrite
+  an existing output directory.
+- The repository CI downloads Debian's ARM64 `busybox-static` package,
+  builds the archive, and publishes it as a separate inspection artifact.
+
+This is a generic ARM64 early-userspace prototype, not yet a Tarkin-validated
+boot configuration. The actual root device must remain unset until verified
+board-specific evidence is available.
+
 The first host-side tool is `scripts/phase6_handoff.py`. It supports:
 
 - `create`: calculate SHA-256 and size metadata for the kernel Image, Tarkin
@@ -69,7 +87,7 @@ boot test. It does not inspect or prove the behavior of an early-userspace
 - [x] Add positive and negative fixtures for valid bundles, missing files,
       checksum mismatch, wrong architecture, unresolved root-device metadata,
       and rootfs archive path traversal.
-- [ ] Run final repository checks and preserve their CI result.
+- [ ] Run final repository checks and preserve their CI result.\n- [ ] Build and inspect the first ARM64 initramfs CI artifact; confirm its contents and required BusyBox applets.
 - [x] Update the phase status from observed test results.
 
 ## Explicit non-goals and safety boundary
