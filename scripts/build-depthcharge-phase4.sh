@@ -78,12 +78,15 @@ HOSTCC="${HOSTCC:-gcc}"
 
 FW_CONFIG_DIR="$WORK_DIR/real-tarkin-fw-config"
 mkdir -p "$FW_CONFIG_DIR"
-"$SCONFIG_BUILD/sconfig" \
-  --mainboard_devtree="$COREBOOT_ROOT/src/mainboard/google/skywalker/devicetree.cb" \
-  --output_c="$FW_CONFIG_DIR/static.c" \
-  --output_h="$FW_CONFIG_DIR/static.h" \
-  --output_d="$FW_CONFIG_DIR/static_devices.h" \
-  --output_f="$FW_CONFIG_DIR/static_fw_config.h"
+(
+  cd "$COREBOOT_ROOT"
+  "$SCONFIG_BUILD/sconfig" \
+    --mainboard_devtree="src/mainboard/google/skywalker/devicetree.cb" \
+    --output_c="$FW_CONFIG_DIR/static.c" \
+    --output_h="$FW_CONFIG_DIR/static.h" \
+    --output_d="$FW_CONFIG_DIR/static_devices.h" \
+    --output_f="$FW_CONFIG_DIR/static_fw_config.h"
+)
 [[ -s "$FW_CONFIG_DIR/static_fw_config.h" ]] || fail "Coreboot sconfig did not generate static_fw_config.h."
 for symbol in \
   FW_CONFIG_FIELD_AUDIO_AMP_NAME \
@@ -167,7 +170,7 @@ STATUS
 (
   cd "$OUTPUT_DIR"
   sha256sum depthcharge-compile-validation.elf depthcharge-tarkin.resolved.config \
-    static_fw_config.placeholder.h coreboot-source-commit.txt \
+    static_fw_config.generated.h coreboot-source-commit.txt \
     depthcharge-source-commit.txt chrome-ec-headers-commit.txt vboot-reference-commit.txt BUILD-STATUS.txt > SHA256SUMS
 )
 echo "Depthcharge ARM64 compile-validation succeeded."
