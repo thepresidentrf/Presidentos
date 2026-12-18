@@ -77,6 +77,8 @@ class Phase7Tests(unittest.TestCase):
         manifest = json.loads((bundle / "manifest.json").read_text())
         self.assertFalse(manifest["bootable"])
         self.assertIsNone(manifest["platform"]["root_device"])
+        self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["totalsize"], 128)
+        self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["version"], 17)
         self.assertTrue((bundle / "SHA256SUMS").is_file())
 
     def test_rejects_missing_kernel(self):
