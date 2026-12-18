@@ -131,6 +131,26 @@ if text.count(needle) != 1:
 path.write_text(text.replace(needle, replacement, 1), encoding="utf-8")
 PY
 
+# Depthcharge's pinned screens.c uses names from a different vboot API
+# generation. The pinned vboot 2lib exports vb2_nv_set() and declares the
+# NV parameter enum in 2nvstorage.h; include that API and use its real symbol.
+python3 - "$DEPTHCHARGE_ROOT/src/vboot/ui/screens.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+include = "#include <vb2_api.h>\n"
+include_fixed = include + "#include <2nvstorage.h>\n"
+if text.count(include) != 1:
+    raise SystemExit("Pinned Depthcharge screens.c did not contain exactly one vb2_api.h include")
+if "#include <2nvstorage.h>" not in text:
+    text = text.replace(include, include_fixed, 1)
+if text.count("vb2api_nv_set(") != 2:
+    raise SystemExit("Pinned Depthcharge screens.c did not contain the two expected obsolete vb2api_nv_set calls")
+text = text.replace("vb2api_nv_set(", "vb2_nv_set(")
+path.write_text(text, encoding="utf-8")
+PY
+
 echo "Resolving Depthcharge Kconfig for Skywalker/Tarkin..."
 make -C "$DEPTHCHARGE_ROOT" defconfig \
   obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
