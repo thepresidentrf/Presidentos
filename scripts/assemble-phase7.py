@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import gzip
 import hashlib
 import json
 import re
@@ -78,14 +79,13 @@ def check_tar_gz(path: Path, required_member: str | None = None) -> None:
                 if not name or name in names:
                     raise BundleError(f"empty or duplicate tar member: {member.name}")
                 names.add(name)
-                if member.isfile():
-                    stream = archive.extractfile(member)
-                    if stream is None:
-                        raise BundleError(f"cannot read tar member: {member.name}")
-                    while stream.read(1024 * 1024):
-                        pass
             if required_member and required_member not in names:
                 raise BundleError(f"{path} does not contain {required_member}")
+        # Stream the compressed payload once to validate its gzip CRC without
+        # repeatedly seeking through a large archive for every member.
+        with gzip.open(path, "rb") as stream:
+            while stream.read(1024 * 1024):
+                pass
     except (tarfile.TarError, OSError, EOFError) as exc:
         raise BundleError(f"invalid gzip tar archive {path}: {exc}") from exc
 
