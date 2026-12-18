@@ -95,7 +95,7 @@ def check_dtb(path: Path) -> dict[str, int]:
     if len(data) < 40 or data[:4] != bytes.fromhex("d00dfeed"):
         raise BundleError("DTB does not have a complete flattened device-tree header")
     fields = struct.unpack(">10I", data[:40])
-    totalsize, off_struct, off_strings, off_reserve, version, last_comp = fields[:6]
+    totalsize, off_struct, off_strings, off_reserve, version, last_comp = fields[1:7]
     if totalsize < 40 or totalsize > len(data):
         raise BundleError("DTB totalsize is outside the available file")
     if version < 16 or last_comp > version or last_comp > 17:
