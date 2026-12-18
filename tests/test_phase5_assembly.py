@@ -30,9 +30,9 @@ class Phase5AssemblyTests(unittest.TestCase):
         (depth / "depthcharge-compile-validation.elf").write_bytes(b"elf")
         (depth / "BUILD-STATUS.txt").write_text(
             "COMPILE VALIDATION ONLY — NOT FOR DEPLOYMENT OR DEVICE TESTING.\\n"
-            "synthetic compile-only placeholder\\n"
+            "A real Tarkin static firmware configuration must be generated from the matching board config.\\n"
         )
-        (depth / "static_fw_config.placeholder.h").write_text("placeholder\\n")
+        (depth / "static_fw_config.generated.h").write_text("placeholder\\n")
         return rootfs, kernel, depth
 
     def test_creates_compile_only_bundle_and_checksums(self):
