@@ -107,6 +107,30 @@ python3 -m venv "$VENV"
 "$VENV/bin/python" -m pip install --disable-pip-version-check 'kconfiglib==14.1.0'
 export PATH="$VENV/bin:$PATH"
 
+# GCC 13 can diagnose kstart as maybe-uninitialized because it does not infer
+# that get_kaslr_range() initializes its output pointers whenever it returns
+# a positive slot count. Give the outputs a defined zero fallback; valid
+# positive-slot ranges still overwrite them in get_kaslr_range().
+python3 - "$DEPTHCHARGE_ROOT/src/arch/arm/boot64.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+needle = """static void pick_kaslr_slot(uint64_t start, uint64_t end, void *data)
+{
+\tstruct kaslr_context *ctx = data;
+\tuint64_t kstart, kstart_last;
+"""
+replacement = """static void pick_kaslr_slot(uint64_t start, uint64_t end, void *data)
+{
+\tstruct kaslr_context *ctx = data;
+\tuint64_t kstart = 0, kstart_last = 0;
+"""
+if text.count(needle) != 1:
+    raise SystemExit("Pinned Depthcharge pick_kaslr_slot source did not match expected context")
+path.write_text(text.replace(needle, replacement, 1), encoding="utf-8")
+PY
+
 echo "Resolving Depthcharge Kconfig for Skywalker/Tarkin..."
 make -C "$DEPTHCHARGE_ROOT" defconfig \
   obj="$BUILD_DIR" DOTCONFIG="$BUILD_DIR/.config" \
