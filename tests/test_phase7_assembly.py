@@ -44,7 +44,10 @@ class Phase7Tests(unittest.TestCase):
         image = bytearray(128)
         image[0x38:0x3C] = b"ARM\x64"
         (self.phase5 / "kernel/Image").write_bytes(image)
-        (self.phase5 / "kernel/mt8189-skywalker-tarkin.dtb").write_bytes(bytes.fromhex("d00dfeed") + b"\0" * 64)
+        dtb = bytearray(128)
+        import struct
+        struct.pack_into(">10I", dtb, 0, 0xD00DFEED, 128, 56, 64, 40, 17, 16, 0, 8, 8)
+        (self.phase5 / "kernel/mt8189-skywalker-tarkin.dtb").write_bytes(dtb)
         self._tar_gz(self.phase5 / "kernel/modules-root.tar.gz", {"lib/modules/test.ko": b"module"})
         self._tar_gz(self.phase5 / "rootfs/rootfs-arm64.tar.gz", {"etc/presidentos-release": b"PRESIDENTOS"})
         (self.phase6 / "initramfs-arm64.cpio.gz").write_bytes(make_newc([("init", b"#!/bin/sh"), ("bin/busybox", b"busybox")]))
@@ -97,6 +100,37 @@ class Phase7Tests(unittest.TestCase):
             stream.write(b"tamper")
         with self.assertRaises(BundleError):
             verify(bundle)
+
+    def test_rejects_invalid_dtb_section_offsets(self):
+        dtb = bytearray((self.phase5 / "kernel/mt8189-skywalker-tarkin.dtb").read_bytes())
+        import struct
+        struct.pack_into(">I", dtb, 8, 4096)
+        (self.phase5 / "kernel/mt8189-skywalker-tarkin.dtb").write_bytes(dtb)
+        with self.assertRaises(BundleError):
+            self._assemble()
+
+    def test_rejects_unsafe_tar_member(self):
+        self._tar_gz(self.phase5 / "kernel/modules-root.tar.gz", {"../escape": b"bad"})
+        with self.assertRaises(BundleError):
+            self._assemble()
+
+    def test_rejects_incomplete_checksum_inventory(self):
+        bundle = self._assemble()
+        sums = bundle / "SHA256SUMS"
+        lines = sums.read_text().splitlines()
+        sums.write_text("\n".join(lines[:-1]) + "\n")
+        with self.assertRaises(BundleError):
+            verify(bundle)
+
+    def test_rejects_cpio_without_trailer(self):
+        archive = make_newc([("init", b"#!/bin/sh"), ("bin/busybox", b"busybox")])
+        raw = gzip.decompress(archive)
+        trailer = raw.rfind(b"TRAILER!!!")
+        self.assertGreater(trailer, 0)
+        raw = raw[:trailer - 110]
+        (self.phase6 / "initramfs-arm64.cpio.gz").write_bytes(gzip.compress(raw))
+        with self.assertRaises(BundleError):
+            self._assemble()
 
 
 if __name__ == "__main__":
