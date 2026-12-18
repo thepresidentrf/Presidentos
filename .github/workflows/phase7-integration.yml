@@ -1,6 +1,12 @@
 name: PRESIDENTOS Phase 7 ARM64 integration bundle
 
 on:
+  push:
+    branches:
+      - dev/rebuild-from-zero
+    paths:
+      - ".github/workflows/phase7-integration.yml"
+      - "scripts/assemble-phase7.py"
   workflow_dispatch:
     inputs:
       phase5_run_id:
@@ -25,8 +31,11 @@ jobs:
     name: Assemble and verify host-side ARM64 bundle
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      PHASE5_RUN_ID: ${{ inputs.phase5_run_id || '50056037751' }}
+      PHASE6_RUN_ID: ${{ inputs.phase6_run_id || '50123574687' }}
     steps:
-      - name: Check out repository
+      - name: Check out exact Phase 7 source revision
         uses: actions/checkout@v4
 
       - name: Download Phase 5 integration artifact
@@ -34,7 +43,7 @@ jobs:
         with:
           name: presidentos-phase5-arm64-integration-compile-validation
           path: out/phase5
-          run-id: ${{ inputs.phase5_run_id }}
+          run-id: ${{ env.PHASE5_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download Phase 6 initramfs artifact
@@ -42,15 +51,13 @@ jobs:
         with:
           name: presidentos-initramfs-arm64
           path: out/phase6
-          run-id: ${{ inputs.phase6_run_id }}
+          run-id: ${{ env.PHASE6_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Record exact source revisions
         id: source
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PHASE5_RUN_ID: ${{ inputs.phase5_run_id }}
-          PHASE6_RUN_ID: ${{ inputs.phase6_run_id }}
         run: |
           set -euo pipefail
           phase5_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE5_RUN_ID}" --jq .head_sha)"
@@ -62,13 +69,14 @@ jobs:
 
       - name: Assemble and verify Phase 7 bundle
         run: |
+          set -euo pipefail
           python3 scripts/assemble-phase7.py assemble \
             --phase5-dir out/phase5 \
             --phase6-dir out/phase6 \
             --output out/presidentos-phase7-arm64 \
-            --phase5-run-id "${{ inputs.phase5_run_id }}" \
+            --phase5-run-id "${PHASE5_RUN_ID}" \
             --phase5-commit "${{ steps.source.outputs.phase5_commit }}" \
-            --phase6-run-id "${{ inputs.phase6_run_id }}" \
+            --phase6-run-id "${PHASE6_RUN_ID}" \
             --phase6-commit "${{ steps.source.outputs.phase6_commit }}"
           python3 scripts/assemble-phase7.py verify --bundle out/presidentos-phase7-arm64
 
