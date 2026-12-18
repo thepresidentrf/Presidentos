@@ -7,7 +7,13 @@ import unittest
 from pathlib import Path
 from argparse import Namespace
 
-from scripts.assemble_phase7 import BundleError, assemble, verify
+import importlib.util
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "assemble-phase7.py"
+SPEC = importlib.util.spec_from_file_location("assemble_phase7", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+BundleError, assemble, verify = MODULE.BundleError, MODULE.assemble, MODULE.verify
 
 
 def make_newc(entries):
