@@ -1,0 +1,81 @@
+name: PRESIDENTOS Phase 7 ARM64 integration bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase5_run_id:
+        description: Successful Phase 5 workflow run containing the integration bundle
+        required: true
+        default: "50056037751"
+      phase6_run_id:
+        description: Successful Phase 6 workflow run containing the ARM64 initramfs
+        required: true
+        default: "50123574687"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: presidentos-phase7-integration
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    name: Assemble and verify host-side ARM64 bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download Phase 5 integration artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-phase5-arm64-integration-compile-validation
+          path: out/phase5
+          run-id: ${{ inputs.phase5_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Phase 6 initramfs artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-initramfs-arm64
+          path: out/phase6
+          run-id: ${{ inputs.phase6_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Record exact source revisions
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PHASE5_RUN_ID: ${{ inputs.phase5_run_id }}
+          PHASE6_RUN_ID: ${{ inputs.phase6_run_id }}
+        run: |
+          set -euo pipefail
+          phase5_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE5_RUN_ID}" --jq .head_sha)"
+          phase6_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE6_RUN_ID}" --jq .head_sha)"
+          echo "phase5_commit=${phase5_commit}" >> "$GITHUB_OUTPUT"
+          echo "phase6_commit=${phase6_commit}" >> "$GITHUB_OUTPUT"
+          echo "Phase 5: run ${PHASE5_RUN_ID}, commit ${phase5_commit}"
+          echo "Phase 6: run ${PHASE6_RUN_ID}, commit ${phase6_commit}"
+
+      - name: Assemble and verify Phase 7 bundle
+        run: |
+          python3 scripts/assemble-phase7.py assemble \
+            --phase5-dir out/phase5 \
+            --phase6-dir out/phase6 \
+            --output out/presidentos-phase7-arm64 \
+            --phase5-run-id "${{ inputs.phase5_run_id }}" \
+            --phase5-commit "${{ steps.source.outputs.phase5_commit }}" \
+            --phase6-run-id "${{ inputs.phase6_run_id }}" \
+            --phase6-commit "${{ steps.source.outputs.phase6_commit }}"
+          python3 scripts/assemble-phase7.py verify --bundle out/presidentos-phase7-arm64
+
+      - name: Publish Phase 7 host-side bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-phase7-arm64-host-integration
+          path: out/presidentos-phase7-arm64/
+          if-no-files-found: error
+          retention-days: 14
