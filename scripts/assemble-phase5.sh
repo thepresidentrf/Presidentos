@@ -25,7 +25,7 @@ MODULES="$KERNEL/modules-root.tar.gz"
 [[ -s "$DEPTHCHARGE/depthcharge-compile-validation.elf" ]] || fail "Depthcharge compile-validation ELF is missing"
 [[ -s "$DEPTHCHARGE/BUILD-STATUS.txt" ]] || fail "Depthcharge build status is missing"
 grep -q "NOT FOR DEPLOYMENT" "$DEPTHCHARGE/BUILD-STATUS.txt" || fail "Depthcharge artifact is not explicitly marked compile-only"
-grep -q "synthetic compile-only placeholder" "$DEPTHCHARGE/BUILD-STATUS.txt" || fail "expected compile-only firmware configuration caveat is missing"
+grep -q "A real Tarkin static firmware configuration must be generated" "$DEPTHCHARGE/BUILD-STATUS.txt" || fail "expected real Tarkin firmware configuration caveat is missing"
 
 STAGE="$(mktemp -d "$PARENT/.presidentos-phase5.XXXXXX")"
 cleanup() { rm -rf "$STAGE"; }
@@ -38,7 +38,7 @@ install -m 0644 "$MODULES" "$STAGE/kernel/modules-root.tar.gz"
 install -m 0644 "$KERNEL/BUILD-REPORT.txt" "$STAGE/kernel/BUILD-REPORT.txt"
 install -m 0644 "$DEPTHCHARGE/depthcharge-compile-validation.elf" "$STAGE/depthcharge/depthcharge-compile-validation.elf"
 install -m 0644 "$DEPTHCHARGE/BUILD-STATUS.txt" "$STAGE/depthcharge/BUILD-STATUS.txt"
-install -m 0644 "$DEPTHCHARGE/static_fw_config.placeholder.h" "$STAGE/depthcharge/static_fw_config.placeholder.h"
+install -m 0644 "$DEPTHCHARGE/static_fw_config.generated.h" "$STAGE/depthcharge/static_fw_config.generated.h"
 if [[ -s "$KERNEL/SHA256SUMS" ]]; then install -m 0644 "$KERNEL/SHA256SUMS" "$STAGE/kernel/SHA256SUMS"; fi
 if [[ -s "$DEPTHCHARGE/SHA256SUMS" ]]; then install -m 0644 "$DEPTHCHARGE/SHA256SUMS" "$STAGE/depthcharge/SHA256SUMS"; fi
 
