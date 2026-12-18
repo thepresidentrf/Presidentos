@@ -55,113 +55,47 @@ CONFIG_DIR="$WORK_DIR/depthcharge-phase2"
 python3 "$ROOT/scripts/prepare-depthcharge-phase2.py" "$DEPTHCHARGE_ROOT" --output "$CONFIG_DIR"
 MERGED_CONFIG="$CONFIG_DIR/depthcharge-tarkin.config"
 
-# This header is deliberately synthetic and is used only to test compilation.
-# Coreboot has not yet generated the real Tarkin static firmware configuration.
-cat > "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" <<'HEADER'
-/*
- * PRESIDENTOS COMPILE-ONLY PLACEHOLDER.
- * NOT a hardware configuration. Never use this header for deployment.
- * All FW_CONFIG probes intentionally evaluate false.
- */
-#ifndef PRESIDENTOS_STATIC_FW_CONFIG_H
-#define PRESIDENTOS_STATIC_FW_CONFIG_H
-#include <stdint.h>
-/* UNDEFINED_FW_CONFIG is provided by libpayload's sysinfo.h. */
-#define FW_CONFIG_FIELD_AUDIO_AMP_NAME 0
-#define FW_CONFIG_FIELD_AUDIO_AMP_MASK 0ULL
-#define FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_NAME 0
-#define FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_VALUE 1ULL
-#define FW_CONFIG_FIELD_STORAGE_NAME 0
-#define FW_CONFIG_FIELD_STORAGE_MASK 0ULL
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_EMMC_NAME 0
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_EMMC_VALUE 1ULL
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS2X_NAME 0
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS2X_VALUE 1ULL
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_NAME 0
-#define FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_VALUE 1ULL
-#endif
-HEADER
+# Generate Depthcharge's FW_CONFIG macros with Coreboot's own pinned sconfig
+# utility. This is the same generator invoked by Coreboot's normal build,
+# but only the header-generation tool is built; no Coreboot ROM is produced.
+SCONFIG_BUILD="$WORK_DIR/coreboot-sconfig"
+mkdir -p "$SCONFIG_BUILD"
+cp "$COREBOOT_ROOT/util/sconfig/lex.yy.c_shipped" "$SCONFIG_BUILD/lex.yy.c"
+cp "$COREBOOT_ROOT/util/sconfig/sconfig.tab.c_shipped" "$SCONFIG_BUILD/sconfig.tab.c"
+cp "$COREBOOT_ROOT/util/sconfig/sconfig.tab.h_shipped" "$SCONFIG_BUILD/sconfig.tab.h"
+SCONFIG_FLAGS=(
+  -I"$COREBOOT_ROOT/util/sconfig"
+  -I"$SCONFIG_BUILD"
+  -I"$COREBOOT_ROOT/src/commonlib/include"
+  -I"$COREBOOT_ROOT/src/commonlib/bsd/include"
+)
+HOSTCC="${HOSTCC:-gcc}"
+"$HOSTCC" "${SCONFIG_FLAGS[@]}" -g -c "$SCONFIG_BUILD/lex.yy.c" -o "$SCONFIG_BUILD/lex.yy.o"
+"$HOSTCC" "${SCONFIG_FLAGS[@]}" -g -c "$SCONFIG_BUILD/sconfig.tab.c" -o "$SCONFIG_BUILD/sconfig.tab.o"
+"$HOSTCC" "${SCONFIG_FLAGS[@]}" -g -c "$COREBOOT_ROOT/util/sconfig/main.c" -o "$SCONFIG_BUILD/main.o"
+"$HOSTCC" "${SCONFIG_FLAGS[@]}" -o "$SCONFIG_BUILD/sconfig" \
+  "$SCONFIG_BUILD/lex.yy.o" "$SCONFIG_BUILD/sconfig.tab.o" "$SCONFIG_BUILD/main.o"
 
-# Depthcharge's pinned screens.c uses a non-existent vb2api_nv_set()
-# spelling. The pinned vboot 2lib API exposes vb2_nv_set() in 2nvstorage.h.
-# Apply this narrow compatibility fix only to the temporary compile checkout.
-python3 - "$DEPTHCHARGE_ROOT/src/vboot/ui/screens.c" <<'PY'
-from pathlib import Path
-import sys
-path = Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-if '#include <2nvstorage.h>' not in text:
-    marker = '#include <vb2_api.h>\n'
-    if text.count(marker) != 1:
-        raise SystemExit("Expected one vb2_api.h include in screens.c")
-    text = text.replace(marker, marker + '#include <2nvstorage.h>\n', 1)
-count = text.count('vb2api_nv_set(')
-if count != 2:
-    raise SystemExit(f"Expected two obsolete vb2api_nv_set() calls, found {count}")
-text = text.replace('vb2api_nv_set(', 'vb2_nv_set(')
-path.write_text(text, encoding="utf-8")
-PY
-
-# GCC 13 can conservatively warn that kstart is uninitialized when the
-# KASLR range helper returns zero slots. Initialize the locals in this
-# temporary checkout only; upstream source remains unchanged.
-python3 - "$DEPTHCHARGE_ROOT/src/arch/arm/boot64.c" <<'PY'
-from pathlib import Path
-import sys
-path = Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-start = text.index("static void pick_kaslr_slot")
-end = text.index("\nstatic void *get_kernel_reloc_random_addr", start)
-section = text[start:end]
-old = "uint64_t kstart, kstart_last;"
-if section.count(old) != 1:
-    raise SystemExit("Expected one KASLR local declaration in pick_kaslr_slot")
-section = section.replace(old, "uint64_t kstart = 0, kstart_last = 0;", 1)
-path.write_text(text[:start] + section + text[end:], encoding="utf-8")
-PY
-
-cat > "$WORK_DIR/depthcharge-build-only.patch" <<'PATCH'
-Temporary CI-only compile compatibility adjustments:
-- src/arch/arm/boot64.c: initialize kstart and kstart_last in
-  pick_kaslr_slot() to avoid GCC 13 -Werror=maybe-uninitialized.
-- For C files using container_of(), include commonlib/helpers.h first,
-  with a guarded local fallback for unusual include configurations.
-These changes exist only in the temporary CI checkout. They are not committed
-to PRESIDENTOS or upstream Depthcharge and are not intended for deployment.
-PATCH
-
-# Some pinned Depthcharge drivers use container_of() without directly
-# including its commonlib definition. Include the canonical helper first,
-# then retain a guarded fallback for unusual include configurations.
-python3 - "$DEPTHCHARGE_ROOT/src" <<'PY'
-from pathlib import Path
-import sys
-root = Path(sys.argv[1])
-changed = []
-fallback = """#include <commonlib/helpers.h>
-#include <stddef.h>
-#ifndef container_of
-#define container_of(ptr, type, member) \\
-    ((type *)((char *)(ptr) - offsetof(type, member)))
-#endif
-"""
-for path in root.rglob("*.c"):
-    text = path.read_text(encoding="utf-8")
-    if "container_of(" not in text:
-        continue
-    if "#define container_of(" in text:
-        continue
-    first_include = text.find("#include ")
-    if first_include < 0:
-        raise SystemExit(f"container_of() source has no include insertion point: {path}")
-    text = text[:first_include] + fallback + text[first_include:]
-    path.write_text(text, encoding="utf-8")
-    changed.append(str(path.relative_to(root)))
-if not changed:
-    raise SystemExit("Expected at least one source needing container_of() fallback")
-Path(root.parent / "depthcharge-container-of-fallbacks.txt").write_text(
-    "\n".join(changed) + "\n", encoding="utf-8")
-PY
+FW_CONFIG_DIR="$WORK_DIR/real-tarkin-fw-config"
+mkdir -p "$FW_CONFIG_DIR"
+"$SCONFIG_BUILD/sconfig" \
+  --mainboard_devtree="$COREBOOT_ROOT/src/mainboard/google/skywalker/devicetree.cb" \
+  --output_c="$FW_CONFIG_DIR/static.c" \
+  --output_h="$FW_CONFIG_DIR/static.h" \
+  --output_d="$FW_CONFIG_DIR/static_devices.h" \
+  --output_f="$FW_CONFIG_DIR/static_fw_config.h"
+[[ -s "$FW_CONFIG_DIR/static_fw_config.h" ]] || fail "Coreboot sconfig did not generate static_fw_config.h."
+for symbol in \
+  FW_CONFIG_FIELD_AUDIO_AMP_NAME \
+  FW_CONFIG_FIELD_AUDIO_AMP_OPTION_AMP_AW88081_VALUE \
+  FW_CONFIG_FIELD_STORAGE_NAME \
+  FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_EMMC_VALUE \
+  FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS2X_VALUE \
+  FW_CONFIG_FIELD_STORAGE_OPTION_STORAGE_UFS3X_VALUE; do
+  grep -Eq "^[[:space:]]*#define[[:space:]]+$symbol([[:space:]]|$)" "$FW_CONFIG_DIR/static_fw_config.h" || \
+    fail "Coreboot-generated Tarkin FW_CONFIG header is missing $symbol."
+done
+install -m 0644 "$FW_CONFIG_DIR/static_fw_config.h" "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h"
 
 BUILD_DIR="$WORK_DIR/build"
 mkdir -p "$BUILD_DIR"
@@ -218,14 +152,14 @@ fi
 
 cp "$BINARY" "$OUTPUT_DIR/depthcharge-compile-validation.elf"
 cp "$BUILD_DIR/.config" "$OUTPUT_DIR/depthcharge-tarkin.resolved.config"
-cp "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" "$OUTPUT_DIR/static_fw_config.placeholder.h"
+cp "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" "$OUTPUT_DIR/static_fw_config.generated.h"
 printf '%s\n' "$COREBOOT_PIN" > "$OUTPUT_DIR/coreboot-source-commit.txt"
 printf '%s\n' "$DEPTHCHARGE_PIN" > "$OUTPUT_DIR/depthcharge-source-commit.txt"
 printf '%s\n' "$EC_PIN" > "$OUTPUT_DIR/chrome-ec-headers-commit.txt"
 printf '%s\n' "$VBOOT_PIN" > "$OUTPUT_DIR/vboot-reference-commit.txt"
 cat > "$OUTPUT_DIR/BUILD-STATUS.txt" <<'STATUS'
 COMPILE VALIDATION ONLY — NOT FOR DEPLOYMENT OR DEVICE TESTING.
-The static_fw_config.h used for this build is a synthetic compile-only placeholder.
+The static_fw_config.h was generated by the pinned Coreboot sconfig utility from the upstream Skywalker/Tarkin devicetree.
 A real Tarkin static firmware configuration must be generated from the matching
 Coreboot board configuration before any boot image or hardware validation.
 No firmware image was produced, no Chromebook was modified, and nothing was flashed.
