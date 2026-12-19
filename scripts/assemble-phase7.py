@@ -78,8 +78,11 @@ def check_tar_gz(path: Path, required_member: str | None = None) -> None:
                 if not name or name in names:
                     raise BundleError(f"empty or duplicate tar member: {member.name}")
                 names.add(name)
-            if required_member and required_member not in names:
-                raise BundleError(f"{path} does not contain {required_member}")
+            # CI rootfs artifacts are archived with the top-level "rootfs/"
+            # directory; unit fixtures may contain the filesystem tree directly.
+            accepted = {required_member, f"rootfs/{required_member}"} if required_member else set()
+            if required_member and not (accepted & names):
+                raise BundleError(f"{path} does not contain {required_member} (or rootfs/{required_member})")
         # Stream the compressed payload once to validate its gzip CRC without
         # repeatedly seeking through a large archive for every member.
         with gzip.open(path, "rb") as stream:
