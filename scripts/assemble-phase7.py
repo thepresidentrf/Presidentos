@@ -214,7 +214,7 @@ def assemble(args: argparse.Namespace) -> Path:
             "sources": {
                 "phase5": {"run_id": args.phase5_run_id, "commit": args.phase5_commit},
                 "phase6": {"run_id": args.phase6_run_id, "commit": args.phase6_commit},
-                "kernel": {"run_id": args.kernel_run_id, "commit": args.kernel_commit},
+                "kernel": {"run_id": args.phase5_run_id, "commit": args.phase5_commit},
             },
             "validation": {
                 "kernel_aarch64_image_magic": True,
@@ -348,8 +348,6 @@ def main() -> int:
     build.add_argument("--phase5-commit", required=True)
     build.add_argument("--phase6-run-id", required=True)
     build.add_argument("--phase6-commit", required=True)
-    build.add_argument("--kernel-run-id", required=True)
-    build.add_argument("--kernel-commit", required=True)
     check = sub.add_parser("verify")
     check.add_argument("--bundle", type=Path, required=True)
     args = parser.parse_args()
