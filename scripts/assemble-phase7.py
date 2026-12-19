@@ -268,6 +268,26 @@ def verify(bundle: Path) -> None:
             or manifest.get("deployable") is not False):
         raise BundleError("manifest architecture/bootability fields are invalid")
 
+    sources = manifest.get("sources")
+    if not isinstance(sources, dict):
+        raise BundleError("manifest source provenance is missing")
+    phase5 = sources.get("phase5")
+    phase6 = sources.get("phase6")
+    kernel = sources.get("kernel")
+    for label, source in (("phase5", phase5), ("phase6", phase6), ("kernel", kernel)):
+        if not isinstance(source, dict):
+            raise BundleError(f"manifest {label} provenance is malformed")
+        run_id = source.get("run_id")
+        commit = source.get("commit")
+        if not isinstance(run_id, str) or not run_id.isdigit():
+            raise BundleError(f"manifest {label} run ID is invalid")
+        if not isinstance(commit, str) or re.fullmatch(r"[0-9a-f]{40}", commit) is None:
+            raise BundleError(f"manifest {label} commit SHA is invalid")
+    if kernel != phase5:
+        raise BundleError("kernel provenance must match the Phase 5 integration artifact")
+    if phase5["commit"] != phase6["commit"]:
+        raise BundleError("Phase 5 and Phase 6 artifacts must come from the same source commit")
+
     listed_items = manifest.get("files")
     if not isinstance(listed_items, list):
         raise BundleError("manifest files must be a list")
