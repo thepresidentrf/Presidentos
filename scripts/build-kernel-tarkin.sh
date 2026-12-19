@@ -47,6 +47,15 @@ grep -qx 'CONFIG_ARCH_MEDIATEK=y' "$OUTPUT_DIR/.config" || fail "CONFIG_ARCH_MED
 grep -qx 'CONFIG_MODULES=y' "$OUTPUT_DIR/.config" || fail "CONFIG_MODULES did not survive olddefconfig"
 grep -qx 'CONFIG_OF=y' "$OUTPUT_DIR/.config" || fail "CONFIG_OF did not survive olddefconfig"
 
+# These drivers/filesystems are required before the USB root filesystem can be
+# mounted. Reject a build where Kconfig silently drops or modularizes one.
+for option in CONFIG_BLK_DEV_INITRD CONFIG_DEVTMPFS CONFIG_PROC_FS CONFIG_SYSFS \
+              CONFIG_USB CONFIG_USB_XHCI_HCD CONFIG_USB_XHCI_MTK \
+              CONFIG_USB_STORAGE CONFIG_USB_UAS CONFIG_SCSI \
+              CONFIG_BLK_DEV_SD CONFIG_EXT4_FS; do
+  grep -qx "${option}=y" "$OUTPUT_DIR/.config" || fail "${option} must be built in (=y) for USB-root boot"
+done
+
 echo "Building ARM64 Image, modules, and the Tarkin DTB"
 make -C "$SOURCE_DIR" O="$OUTPUT_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
   KBUILD_BUILD_USER=presidentos KBUILD_BUILD_HOST=ci \
