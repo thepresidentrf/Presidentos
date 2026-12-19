@@ -26,7 +26,7 @@ jobs:
       - name: Check shell syntax
         run: bash -n scripts/assemble-phase5.sh scripts/build-rootfs.sh scripts/check-foundation.sh scripts/validate-rootfs.sh scripts/audit-kernel-tree.sh scripts/build-kernel-tarkin-dtb.sh scripts/build-kernel-tarkin.sh scripts/prepare-kernel-baseline.sh scripts/integrate-kernel-patches.sh scripts/collect-device-baseline.sh scripts/presidentos-healthcheck.sh scripts/build-initramfs-arm64.sh initramfs/init system/desktop/apply-wallpaper.sh
       - name: Check Python syntax
-        run: python3 -m py_compile system/first-config/first_config.py scripts/phase6_handoff.py scripts/assemble-phase7.py tests/test_phase6_handoff.py tests/test_phase7_assembly.py tests/test_first_config.py tests/test_kernel_audit.py tests/test_kernel_build_script.py tests/test_kernel_full_build_script.py tests/test_kernel_patch_integration.py tests/test_validate_rootfs.py tests/test_wallpaper.py tests/test_healthcheck.py tests/test_phase5_assembly.py
+        run: python3 -m py_compile system/first-config/first_config.py scripts/phase6_handoff.py scripts/assemble-phase7.py tests/test_phase6_handoff.py tests/test_phase7_assembly.py tests/test_first_config.py tests/test_kernel_audit.py tests/test_kernel_build_script.py tests/test_kernel_full_build_script.py tests/test_kernel_patch_integration.py tests/test_usb_root_initramfs.py tests/test_validate_rootfs.py tests/test_wallpaper.py tests/test_healthcheck.py tests/test_phase5_assembly.py
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
