@@ -166,14 +166,7 @@ jobs:
       - name: Assemble and verify host-side candidate
         run: |
           python3 -m py_compile scripts/assemble-usb-candidate.py scripts/assemble-phase7.py
-          python3 scripts/assemble-usb-candidate.py \\
-            --kernel "${{ runner.temp }}/inputs/kernel" \\
-            --rootfs "${{ runner.temp }}/inputs/rootfs" \\
-            --initramfs "${{ runner.temp }}/inputs/initramfs" \\
-            --ext4 "${{ runner.temp }}/inputs/ext4" \\
-            --run-id "${{ github.run_id }}" \\
-            --commit "${{ github.sha }}" \\
-            --output "${{ runner.temp }}/presidentos-usb-candidate"
+          python3 scripts/assemble-usb-candidate.py --kernel "${{ runner.temp }}/inputs/kernel" --rootfs "${{ runner.temp }}/inputs/rootfs" --initramfs "${{ runner.temp }}/inputs/initramfs" --ext4 "${{ runner.temp }}/inputs/ext4" --run-id "${{ github.run_id }}" --commit "${{ github.sha }}" --output "${{ runner.temp }}/presidentos-usb-candidate"
       - name: Upload assembled host-side candidate
         uses: actions/upload-artifact@v4
         with:
