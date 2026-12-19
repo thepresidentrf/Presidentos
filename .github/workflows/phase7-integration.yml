@@ -12,11 +12,11 @@ on:
       phase5_run_id:
         description: Successful Phase 5 workflow run containing the integration bundle
         required: true
-        default: "50056037751"
+        default: "50402091083"
       phase6_run_id:
         description: Successful Phase 6 workflow run containing the ARM64 initramfs
         required: true
-        default: "50123574687"
+        default: "50402091020"
 
 permissions:
   contents: read
@@ -78,7 +78,7 @@ jobs:
             --phase5-run-id "${PHASE5_RUN_ID}" \
             --phase5-commit "${{ steps.source.outputs.phase5_commit }}" \
             --phase6-run-id "${PHASE6_RUN_ID}" \
-            --phase6-commit "${{ steps.source.outputs.phase6_commit }}" \
+            --phase6-commit "${{ steps.source.outputs.phase6_commit }}"
           python3 scripts/assemble-phase7.py verify --bundle out/presidentos-phase7-arm64
 
       - name: Publish Phase 7 host-side bundle
