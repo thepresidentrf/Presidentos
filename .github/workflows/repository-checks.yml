@@ -127,7 +127,61 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  kernel-integration-build:
+
+  assemble-usb-candidate:
+    name: Assemble verified host-side USB candidate bundle
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
+    needs:
+      - build-arm64-rootfs
+      - build-arm64-initramfs
+      - kernel-integration-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Download Tarkin kernel artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-tarkin-kernel-arm64
+          path: ${{ runner.temp }}/inputs/kernel
+      - name: Download XFCE rootfs archive
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-rootfs-arm64-xfce
+          path: ${{ runner.temp }}/inputs/rootfs
+      - name: Download XFCE ext4 image
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-rootfs-arm64-xfce-ext4
+          path: ${{ runner.temp }}/inputs/ext4
+      - name: Download ARM64 initramfs
+        uses: actions/download-artifact@v4
+        with:
+          name: presidentos-initramfs-arm64
+          path: ${{ runner.temp }}/inputs/initramfs
+      - name: Assemble and verify host-side candidate
+        run: |
+          python3 -m py_compile scripts/assemble-usb-candidate.py scripts/assemble-phase7.py
+          python3 scripts/assemble-usb-candidate.py \\
+            --kernel "${{ runner.temp }}/inputs/kernel" \\
+            --rootfs "${{ runner.temp }}/inputs/rootfs" \\
+            --initramfs "${{ runner.temp }}/inputs/initramfs" \\
+            --ext4 "${{ runner.temp }}/inputs/ext4" \\
+            --run-id "${{ github.run_id }}" \\
+            --commit "${{ github.sha }}" \\
+            --output "${{ runner.temp }}/presidentos-usb-candidate"
+      - name: Upload assembled host-side candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-usb-candidate-not-bootable
+          path: ${{ runner.temp }}/presidentos-usb-candidate
+          if-no-files-found: error
+          retention-days: 14
+\n  kernel-integration-build:
     name: Integrate MT8189 patches and compile Tarkin ARM64 kernel
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero' && (contains(toJSON(github.event.commits), 'scripts/integrate-kernel-patches.sh') || contains(toJSON(github.event.commits), 'repository-checks.yml')))
     runs-on: ubuntu-24.04
