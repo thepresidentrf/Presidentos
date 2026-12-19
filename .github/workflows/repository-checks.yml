@@ -54,6 +54,23 @@ jobs:
         run: sudo --preserve-env=DESKTOP_PROFILE bash scripts/build-rootfs.sh
       - name: Validate root filesystem
         run: sudo bash scripts/validate-rootfs.sh out/rootfs
+      - name: Build and verify XFCE ext4 root image
+        if: matrix.desktop_profile == 'xfce'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs
+          sudo env PRESIDENTOS_EXT4_SIZE=4G bash scripts/build-rootfs-ext4.sh out/rootfs out/presidentos-rootfs-arm64-xfce.ext4
+      - name: Upload ext4 USB root filesystem
+        if: matrix.desktop_profile == 'xfce'
+        uses: actions/upload-artifact@v4
+        with:
+          name: presidentos-rootfs-arm64-xfce-ext4
+          path: |
+            out/presidentos-rootfs-arm64-xfce.ext4
+            out/presidentos-rootfs-arm64-xfce.ext4.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Archive root filesystem tree
         run: sudo tar -C out -czf presidentos-rootfs-arm64-${{ matrix.desktop_profile }}.tar.gz rootfs
       - name: Upload root filesystem artifact
