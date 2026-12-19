@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      PHASE5_RUN_ID: ${{ inputs.phase5_run_id || '50056037751' }}
-      PHASE6_RUN_ID: ${{ inputs.phase6_run_id || '50123574687' }}
+      PHASE5_RUN_ID: ${{ inputs.phase5_run_id || '50402091083' }}
+      PHASE6_RUN_ID: ${{ inputs.phase6_run_id || '50402091020' }}
     steps:
       - name: Check out exact Phase 7 source revision
         uses: actions/checkout@v4
