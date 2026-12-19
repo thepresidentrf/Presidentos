@@ -76,9 +76,9 @@ checks that the declarations are present. This is a deliberate dependency
 override; it does not change the pinned Coreboot source commit.
 
 The next CI run must prove that this combination is source-compatible and
-links successfully. Even a successful compile with the synthetic static
-firmware configuration remains compile-validation only, not a bootable or
-deployable bootloader. Real Tarkin firmware configuration and hardware
+links successfully. Even a successful compile with the generated Skywalker static FW_CONFIG
+header remains compile-validation only, not a bootable or deployable
+bootloader. Real Tarkin firmware configuration and hardware
 validation remain separate gates.
 
 ## Latest CI result — 2026-12-16
@@ -152,7 +152,7 @@ The run on commit 6863b425d139a234ea55fb59b0b6d77f0c7027a0 passed source compila
 
 The Phase 3 defconfig now enables the upstream vboot/TPM libraries, the ARM64 architectural timer, and the generic 8250-compatible serial console. Phase 3 verifies that the vboot and TPM archives exist. Phase 4 independently checks the resolved configuration and staged archives before attempting the Depthcharge link. No stub symbols are added.
 
-This remains a compile/link validation configuration. The ARM timer's frequency initialization and the physical Tarkin UART's compatibility must be confirmed in a real, separately reviewed hardware integration. A successful CI link will not make the synthetic-static-FW-config artifact deployable.
+This remains a compile/link validation configuration. The ARM timer's frequency initialization and the physical Tarkin UART's compatibility must be confirmed in a real, separately reviewed hardware integration. A successful CI link will not make the generated-header artifact deployable.
 
 
 ## Coreboot sconfig integration — 2026-12-18
