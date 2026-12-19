@@ -69,7 +69,6 @@ class Phase7Tests(unittest.TestCase):
             phase5_dir=self.phase5, phase6_dir=self.phase6, output=self.output,
             phase5_run_id="50056037751", phase5_commit="fe1597f",
             phase6_run_id="50123574687", phase6_commit="954c247",
-            kernel_run_id="50270191454", kernel_commit="0ee1e8a",
         ))
 
     def test_assembles_and_verifies_bundle(self):
@@ -77,7 +76,7 @@ class Phase7Tests(unittest.TestCase):
         verify(bundle)
         manifest = json.loads((bundle / "manifest.json").read_text())
         self.assertFalse(manifest["bootable"])
-        self.assertEqual(manifest["sources"]["kernel"]["run_id"], "50270191454")
+        self.assertEqual(manifest["sources"]["kernel"]["run_id"], "50056037751")
         self.assertIsNone(manifest["platform"]["root_device"])
         self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["totalsize"], 128)
         self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["version"], 17)
