@@ -1,5 +1,7 @@
 #!/bin/busybox sh
-# PRESIDENTOS early userspace. This script never guesses a root partition.
+# PRESIDENTOS early userspace.
+# Automatic discovery is restricted to partitions on devices marked removable
+# by the kernel. Internal eMMC is never scanned as a fallback.
 PATH=/bin
 export PATH
 
@@ -13,7 +15,9 @@ mount -t proc proc /proc 2>/dev/null || fail "cannot mount proc"
 mount -t sysfs sysfs /sys 2>/dev/null || fail "cannot mount sysfs"
 
 ROOT_DEVICE=""
-ROOT_FSTYPE=""
+ROOT_FSTYPE="ext4"
+ROOT_MODE=""
+
 for argument in $(cat /proc/cmdline); do
   case "$argument" in
     root=*) ROOT_DEVICE="${argument#root=}" ;;
@@ -22,26 +26,63 @@ for argument in $(cat /proc/cmdline); do
 done
 
 case "$ROOT_DEVICE" in
-  /dev/*) ;;
-  *) fail "kernel command line must provide an explicit root=/dev/... device; no guessing is permitted" ;;
+  ""|auto-usb|USB) ROOT_MODE="auto-usb" ;;
+  /dev/*)
+    case "$ROOT_DEVICE" in
+      *..*|*' '*|*'\\t'*) fail "invalid root device argument" ;;
+    esac
+    ROOT_MODE="explicit"
+    ;;
+  *) fail "use root=auto-usb or an explicit verified root=/dev/... device" ;;
 esac
-case "$ROOT_DEVICE" in
-  *..*|*' '*|*'\t'*) fail "invalid root device argument" ;;
-esac
-
-attempt=0
-while [ ! -b "$ROOT_DEVICE" ] && [ "$attempt" -lt 30 ]; do
-  sleep 1
-  attempt=$((attempt + 1))
-done
-[ -b "$ROOT_DEVICE" ] || fail "explicit root device did not appear: $ROOT_DEVICE"
 
 mkdir -p /newroot
-if [ -n "$ROOT_FSTYPE" ]; then
-  mount -t "$ROOT_FSTYPE" -o rw "$ROOT_DEVICE" /newroot || fail "cannot mount root filesystem"
+
+if [ "$ROOT_MODE" = "explicit" ]; then
+  attempt=0
+  while [ ! -b "$ROOT_DEVICE" ] && [ "$attempt" -lt 60 ]; do
+    sleep 1
+    attempt=$((attempt + 1))
+  done
+  [ -b "$ROOT_DEVICE" ] || fail "explicit root device did not appear: $ROOT_DEVICE"
+  mount -t "$ROOT_FSTYPE" -o ro "$ROOT_DEVICE" /newroot || fail "cannot mount explicit root filesystem"
+  [ -x /newroot/sbin/init ] && [ -f /newroot/etc/presidentos-release ] || {
+    umount /newroot
+    fail "explicit root device is not a PRESIDENTOS root filesystem"
+  }
 else
-  mount -o rw "$ROOT_DEVICE" /newroot || fail "cannot mount root filesystem (rootfstype unspecified)"
+  attempt=0
+  ROOT_DEVICE=""
+  while [ "$attempt" -lt 60 ] && [ -z "$ROOT_DEVICE" ]; do
+    # Only inspect whole disks explicitly reported as removable by sysfs.
+    # This avoids accidentally selecting the Chromebook's internal eMMC.
+    for disk in /sys/block/*; do
+      [ -d "$disk" ] || continue
+      [ -r "$disk/removable" ] || continue
+      [ "$(cat "$disk/removable" 2>/dev/null)" = "1" ] || continue
+      for partition in "$disk"/*; do
+        [ -f "$partition/partition" ] || continue
+        part_name="${partition##*/}"
+        candidate="/dev/$part_name"
+        [ -b "$candidate" ] || continue
+        if mount -t "$ROOT_FSTYPE" -o ro "$candidate" /newroot 2>/dev/null; then
+          if [ -x /newroot/sbin/init ] && [ -f /newroot/etc/presidentos-release ]; then
+            ROOT_DEVICE="$candidate"
+            break
+          fi
+          umount /newroot 2>/dev/null || fail "cannot unmount non-PRESIDENTOS USB partition"
+        fi
+      done
+      [ -n "$ROOT_DEVICE" ] && break
+    done
+    [ -n "$ROOT_DEVICE" ] || {
+      sleep 1
+      attempt=$((attempt + 1))
+    }
+  done
+  [ -n "$ROOT_DEVICE" ] || fail "no removable USB partition containing PRESIDENTOS was found"
 fi
 
-[ -x /newroot/sbin/init ] || fail "root filesystem has no executable /sbin/init"
+mount -o remount,rw /newroot || fail "cannot remount PRESIDENTOS root filesystem read-write"
+echo "PRESIDENTOS root found on $ROOT_DEVICE" >/dev/console
 exec switch_root /newroot /sbin/init
