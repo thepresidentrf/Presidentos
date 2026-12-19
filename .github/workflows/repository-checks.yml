@@ -174,9 +174,10 @@ jobs:
           path: ${{ runner.temp }}/presidentos-usb-candidate
           if-no-files-found: error
           retention-days: 14
-\n  kernel-integration-build:
+
+  kernel-integration-build:
     name: Integrate MT8189 patches and compile Tarkin ARM64 kernel
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero' && (contains(toJSON(github.event.commits), 'scripts/integrate-kernel-patches.sh') || contains(toJSON(github.event.commits), 'repository-checks.yml')))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev/rebuild-from-zero')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
