@@ -2,50 +2,54 @@
 
 ## Current decision: NOT READY
 
-The Phase 7 archive is a host-side integration bundle, not a USB boot image. Do not raw-write it to a USB drive and do not treat renaming or repackaging the archive as making it bootable.
+The latest CI run builds all required host-side components, but its USB candidate is explicitly **not bootable**. Do not raw-write the candidate archive or the ext4 root-partition artifact to a USB drive expecting it to boot.
 
-## Recent USB-root implementation
+## Confirmed CI results
 
-The initramfs now supports `root=auto-usb` (also the default when no root argument is supplied):
+The workflow run on commit `1940df9121fe9b827bdb9eabf3631910b4a36eb9` completed successfully:
 
-- It scans only block devices whose sysfs `removable` attribute is `1`; it does not fall back to internal eMMC.
-- It inspects partitions, tries the configured filesystem type (default `ext4`), and accepts only a filesystem containing both `/etc/presidentos-release` and an executable `/sbin/init`.
-- It mounts the accepted root read-only for identity checks, then remounts it read-write for the final handoff.
-- It waits up to 60 seconds for USB storage to appear.
-- The initramfs builder now links the BusyBox `mkdir` and `umount` applets required by this path.
+- Tarkin ARM64 kernel `Image`, DTB and modules archive compiled.
+- ARM64 initramfs built.
+- Debian ARM64 + XFCE root filesystem built.
+- A 4 GiB ext4 root filesystem partition image created and checked.
+- Host-side USB candidate bundle assembled with provenance and checksums.
 
-The kernel fragment now requests built-in (not modular) support for xHCI, MediaTek xHCI, USB mass storage/UAS, SCSI disk, ext4, devtmpfs, procfs, sysfs and initramfs. The kernel build script rejects configurations where any required symbol is not `=y`.
+Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/50526613654
 
-This is a safer first USB-root implementation, not proof that the Tarkin USB controller, port power, PHY, or removable-media reporting work on the physical Chromebook. Some USB storage devices may report `removable=0`; those will intentionally not be auto-selected by this conservative first pass.
+The ext4 artifact is a **root partition image only**. It is not a partitioned USB disk image, a ChromeOS kernel partition, or a bootable image.
 
-## Important remaining storage-format gap
+## USB root initramfs behavior
 
-The current root filesystem artifact is a compressed tar archive, not an ext4 partition image. The initramfs expects an already prepared ext4 partition containing the extracted PRESIDENTOS root filesystem. No partitioned USB disk image or bootable image has been generated.
+The initramfs supports `root=auto-usb` (also its default when no root argument is supplied):
 
-## Confirmed host-side components
+- It scans only block devices whose sysfs `removable` attribute is `1`; it never falls back to internal eMMC.
+- It inspects partitions, tries ext4, and accepts only a filesystem containing `/etc/presidentos-release` and an executable `/sbin/init`.
+- It performs identity checks read-only before switching to the selected root.
+- It waits up to 60 seconds for USB storage.
+- The kernel config requires built-in USB host/storage, SCSI disk, ext4, devtmpfs, procfs, sysfs and initramfs symbols.
 
-- ARM64 Linux kernel Image was compiled.
-- Tarkin MT8189 device-tree blob was compiled.
-- ARM64 kernel modules archive was generated.
-- ARM64 initramfs was generated and its CPIO structure was validated.
-- Debian ARM64 root filesystem archive was generated.
-- Phase 7 verifies archive integrity, source provenance and SHA-256 inventory.
+This is host-build and script-test coverage, not physical USB-controller validation. Some USB storage devices report `removable=0` and will intentionally not be auto-selected.
 
-## Blocking boot-contract questions
+## Tarkin-specific boot blockers
 
-1. **Firmware handoff:** identify the supported, documented handoff provided by the Chromebook's existing firmware for this exact board/SKU. A Depthcharge compile-validation ELF is not a firmware payload.
-2. **Depthcharge payload contract:** determine the exact payload format, entry point, load address, required metadata and compatibility constraints from authoritative upstream board sources. Do not infer these from a successful ELF link.
-3. **FIT / kernel metadata:** define and validate the expected kernel/DTB packaging and metadata, if required by the selected handoff.
-4. **Kernel command line:** specify console, memory, initramfs and root-device arguments based on verified board facts.
-5. **USB root image:** create and validate an ext4 root partition image from the rootfs archive, with a reproducible layout and filesystem identity.
-6. **Driver and device-tree validation:** verify storage-controller, USB host, regulator, clock, interrupt and console dependencies against the exact Tarkin device tree and kernel configuration.
-7. **Host-side integration test:** exercise initramfs discovery against disposable removable-media fixtures and validate the selected handoff metadata in a test harness before considering any physical-device test.
-8. **Independent review:** review the complete board-specific boot design and recovery implications before any device interaction.
+1. **FIT and board matching:** Linux Chromebook boot-flow documentation describes Depthcharge FIT images and DTB selection using board name, revision and SKU. The Skywalker Depthcharge defconfig enables FIT, but Tarkin is a variant of the Skywalker board family. The exact runtime match list and FIT configuration for this device's revision/SKU are not verified.
+2. **Firmware handoff and acceptance:** no read-only inventory proves which external-boot path or verified-boot policy the exact Chromebook currently accepts. A Depthcharge compile-validation ELF is not a firmware payload.
+3. **USB controller device-tree support:** the initial submitted Tarkin/Skywalker Linux board series explicitly leaves USB controller enablement out. Built-in Kconfig symbols alone do not provide the board-specific USB PHY, clocks, regulators, interrupts, port routing or a working host controller.
+4. **Kernel command line:** final firmware-to-kernel arguments and the root-device handoff are unresolved.
+5. **Whole USB layout:** no partitioned disk image is produced because the correct boot partition format and handoff are not yet established.
+
+## Work that can safely continue in CI
+
+- Static source/configuration audits and regression tests.
+- Ext4 filesystem integrity and identity tests using disposable host-side fixtures.
+- Initramfs discovery tests using disposable removable-device fixtures.
+- FIT structural validation after exact board/revision/SKU matching metadata is sourced and independently checked.
+- Keep all generated bundles marked `bootable=false` and `deployable=false`.
+
+## Hardware information gate
+
+No Chromebook information is needed for the source and CI checks above. Before any claim of compatibility with the actual unit, its exact model/board revision/SKU and a read-only description of the currently supported external-boot path are required. Do not provide passwords, serial numbers, or personal identifiers.
 
 ## Safety boundary
 
-Routine development and CI must not write Chromebook firmware or internal storage. Firmware replacement, verified-boot bypass and bootloader flashing are outside this readiness work. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
-
-## Phase 7 artifact
-
-The Phase 7 artifact is named presidentos-phase7-arm64-host-integration. Its manifest intentionally records bootable=false, deployable=false, an unresolved root device, an unresolved kernel command line and an unverified verified-boot contract.
+Do not write to internal storage or alter firmware as part of routine development. Firmware replacement, verified-boot bypass and bootloader flashing are outside this project workflow. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
