@@ -60,8 +60,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          phase5_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE5_RUN_ID}" --jq .head_sha)"
-          phase6_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE6_RUN_ID}" --jq .head_sha)"
+          phase5_run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE5_RUN_ID}")"
+          phase6_run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE6_RUN_ID}")"
+          for run in "$phase5_run" "$phase6_run"; do
+            jq -e '.status == "completed" and .conclusion == "success" and (.head_sha | type == "string" and length == 40)' <<< "$run" >/dev/null
+          done
+          phase5_commit="$(jq -r .head_sha <<< "$phase5_run")"
+          phase6_commit="$(jq -r .head_sha <<< "$phase6_run")"
+          phase5_branch="$(jq -r .head_branch <<< "$phase5_run")"
+          phase6_branch="$(jq -r .head_branch <<< "$phase6_run")"
+          if [[ "$phase5_commit" != "$phase6_commit" ]]; then
+            echo "::error::Phase 5 and Phase 6 artifacts come from different source commits."
+            exit 1
+          fi
+          if [[ "$phase5_branch" != "dev/rebuild-from-zero" || "$phase6_branch" != "dev/rebuild-from-zero" ]]; then
+            echo "::error::Phase 5/6 artifacts must come from dev/rebuild-from-zero."
+            exit 1
+          fi
           echo "phase5_commit=${phase5_commit}" >> "$GITHUB_OUTPUT"
           echo "phase6_commit=${phase6_commit}" >> "$GITHUB_OUTPUT"
           echo "Phase 5: run ${PHASE5_RUN_ID}, commit ${phase5_commit}"
