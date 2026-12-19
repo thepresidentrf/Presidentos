@@ -1,6 +1,17 @@
-# Minimal platform selection for the first isolated Tarkin kernel build.
-# This is not a production-ready Chromebook configuration.
+# Initial Tarkin USB-root requirements.
+# Every early-boot dependency must be built in (not a loadable module).
 CONFIG_ARCH_MEDIATEK=y
 CONFIG_MODULES=y
 CONFIG_OF=y
-# Built and validated only in isolated CI; not a device-ready configuration.
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_DEVTMPFS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_USB=y
+CONFIG_USB_XHCI_HCD=y
+CONFIG_USB_XHCI_MTK=y
+CONFIG_USB_STORAGE=y
+CONFIG_USB_UAS=y
+CONFIG_SCSI=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_EXT4_FS=y
