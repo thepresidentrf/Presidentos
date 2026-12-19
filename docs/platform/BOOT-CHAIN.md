@@ -1,84 +1,48 @@
 # Chromebook boot chain — PRESIDENTOS
 
-**Status:** architecture research; no boot image has been produced or tested.
+**Status:** source research and CI packaging validation; no device boot test and no bootable USB image.
 
-## Why this is Chromebook-specific
+## Platform boundary
 
-PRESIDENTOS targets an ASUS Tarkin / Google Skywalker Chromebook on MediaTek MT8189. It must not be treated as a generic ARM64 PC with a conventional UEFI installer. The boot path, image container, board identity, device tree selection, and verified-boot policy are platform-specific.
+PRESIDENTOS targets an ASUS Tarkin / Google Skywalker Chromebook on MediaTek MT8189. It is not a generic ARM64 PC with UEFI. The firmware handoff, FIT contents, board matching, kernel command line, and verified-boot policy are platform-specific.
 
-## Documented Depthcharge model
+## What upstream sources establish
 
-The Linux kernel's Chromebook boot-flow documentation describes this model for modern device-tree Chromebooks:
+- The Linux kernel Chromebook boot-flow documentation says modern device-tree Chromebooks using Depthcharge generally expect an OS FIT image containing the kernel and device trees. Depthcharge chooses a DTB using board name, revision, and SKU.
+- The upstream Depthcharge Skywalker board defconfig selects `CONFIG_KERNEL_FIT=y` and sets `CONFIG_KERNEL_FIT_FDT_ADDR=0xF0000000`. These values describe that upstream board build; they are not instructions to load or flash anything on this Chromebook.
+- Upstream Depthcharge has a Tarkin variant configuration. The inspected `configs/config.tarkin` sets `CONFIG_VARIANT_NAME="tarkin"` and the MKBP keymatrix V3.0 option. It does not, by itself, specify a complete external-OS boot contract.
+- The upstream Tarkin board-support commit's stated test was PDC firmware-update validation, not booting a third-party Linux FIT or a USB-rooted OS.
 
-1. The platform firmware starts the Chromebook bootloader (commonly Depthcharge).
-2. Depthcharge expects the OS to be packaged as a FIT image containing an OS image and one or more device trees.
-3. Depthcharge selects the device tree using board name, board revision, and SKU information.
-4. The selected device tree is handed to the operating system with the kernel.
+## What PRESIDENTOS CI has built
 
-This is a general documented Chromebook model. It is not, by itself, proof of the active boot configuration, FIT requirements, partition layout, or verified-boot behavior on this particular CM1406 unit.
+- ARM64 Linux `Image`, Tarkin DTB and modules archive.
+- ARM64 initramfs with a conservative removable-USB root discovery path.
+- Debian ARM64 + XFCE root filesystem archive.
+- A separate 4 GiB ext4 root filesystem image.
+- A host-side candidate bundle with provenance and checksums.
 
-## Tarkin-specific upstream evidence
+All CI outputs are build artifacts. The candidate manifest intentionally says `bootable=false`, `deployable=false`, and `depthcharge_handoff=unverified`.
 
-The public ChromiumOS Depthcharge history contains a Tarkin board-support change in the Skywalker board family:
+## Remaining technical blockers
 
-- Commit: `f86b6d9dd3aba80633eacccbf99e08752fa7ea45`
-- Change: `skywalker: Add tarkin board support with RT5452 firmware`
-- Files added: `configs/config.tarkin` and `src/board/skywalker/tarkin.c`.
-- The commit's stated test concerns PDC firmware update; it does not claim that a third-party Linux FIT or USB-rooted OS boots successfully.
+1. **Exact FIT selection:** the Depthcharge board family is Skywalker and Tarkin is a variant. The Linux DTB identifies itself as `google,tarkin`. The precise runtime compatible-match list and the matching FIT configuration for the exact device revision/SKU have not been proven. Do not guess a FIT `compatible`, configuration name, load address, or entry point.
+2. **Firmware acceptance:** no read-only inventory has established which firmware path and external-boot policy are active on the user's exact unit. CI cannot determine that.
+3. **Kernel command line:** the final command line and handoff contract are unresolved. The initramfs can default to `root=auto-usb`, but no verified firmware-to-kernel path currently supplies or validates the complete boot configuration.
+4. **USB hardware support:** the initial submitted Tarkin/Skywalker Linux board series explicitly does not include USB controller enablement. Enabling generic xHCI/MediaTek xHCI/storage symbols in a kernel config is not proof that the Chromebook's USB controller, PHY, clocks, regulators, interrupts, and Type-C port are described and operational in this DTB.
+5. **Root image versus whole-disk image:** the ext4 artifact is a root filesystem partition image, not a partitioned USB disk image and not a ChromeOS kernel partition. No disk layout is inferred until the external boot contract is known.
+6. **Independent review:** a board-specific boot design and a non-destructive test plan must be reviewed before any device test.
 
-The Skywalker baseboard configuration exposes a FIT kernel-format selection and board-specific FDT load address. This is useful evidence for the *shape* of the Depthcharge build configuration, but it does not establish that PRESIDENTOS's current compile-validation ELF is a valid firmware payload or that a stock device will accept an arbitrary external kernel image.
+## Safe work that can continue without access to the Chromebook
 
-The PRESIDENTOS Phase 4 build currently compiles and links Depthcharge for ARM64. It does not produce a Coreboot firmware image, a signed ChromeOS kernel partition, or a deployable payload. The generated static FW_CONFIG header is only one build input; it is not the complete firmware configuration.
+- Re-run source, kernel, initramfs, rootfs and artifact-integrity tests in CI.
+- Add host-side FIT structural tests only after the exact Tarkin matching metadata is established from source.
+- Validate the ext4 image and initramfs against disposable loopback/test fixtures.
+- Keep all artifacts explicitly non-deployable while board matching, firmware acceptance, and USB host support remain unresolved.
 
-## PRESIDENTOS design requirements
+## Information needed only for a later hardware-compatibility decision
 
-- Keep the kernel, device tree, initramfs, and root filesystem as separately versioned build inputs.
-- Record the exact source revision and configuration for every generated artifact.
-- Treat board/revision/SKU matching as a release-blocking check; never guess a device-tree match.
-- Keep the root filesystem design independent from the Chromebook boot container.
-- Use Debian ARM64 as the userspace/package base only; do not assume a stock Debian image is directly bootable.
-- Do not create or install a custom firmware payload as part of normal development.
-- Do not write test images to internal storage or alter boot firmware during research/build milestones.
-
-## Known implementation gaps
-
-1. **Board identity:** the upstream Depthcharge board family is Skywalker with a Tarkin variant, while the Linux DTB identifies the board as `google,tarkin`. The exact FIT compatible matching path must be traced in the pinned Depthcharge source; do not assume the generic match list automatically selects this DTB.
-2. **FIT packaging:** a valid FIT structure can be assembled on the host, but the exact image contents, configuration names, load/entry metadata, and ChromeOS kernel-partition wrapper must be established from the matching board implementation.
-3. **Verified boot:** acceptance policy and external-boot behavior for the exact device/SKU are not verified. No signing key, verified-boot bypass, or firmware modification is assumed.
-4. **USB root:** the current initramfs requires an explicit `root=/dev/...` argument and only waits for that exact block device. It does not discover a USB root by UUID/label.
-5. **Early USB drivers:** the current minimal kernel config fragment only selects the MediaTek architecture, modules, and device tree. It does not explicitly assert that the Tarkin USB host controller and USB mass-storage stack are built in or available to the initramfs.
-6. **Board support maturity:** the initial Tarkin Linux device-tree series is a submitted integration baseline, not proof of complete display, GPU, audio, USB, or peripheral support.
-
-## Unknowns to resolve before any hardware boot test
-
-| Question | Current status | Evidence required |
-|---|---|---|
-| Exact Depthcharge version/configuration on this unit | Upstream Skywalker/Tarkin source exists; active device configuration not inventoried | Exact pinned board source and read-only device identity |
-| FIT contents and metadata | FIT is the documented model; Tarkin-specific package contract incomplete | Matching Tarkin board code, FIT configuration and kernel packaging rules |
-| Board name, revision, SKU values | Not recorded for the unit | Authoritative device metadata; no guessed values |
-| Verified-boot acceptance constraints | Unknown | Official platform documentation and approved test plan |
-| Kernel command line and handoff details | Not established | Board-specific source/configuration |
-| Device-tree selection for CM1406 SKU | Must be verified | Match actual unit identifiers to Depthcharge FIT selection rules |
-| USB controller and mass-storage availability | Not proven in current build config | Kernel config audit, DTB dependency audit and initramfs test |
-| USB root identifier | Unresolved | Stable, verified partition identity and early-userspace implementation |
-
-## Milestones
-
-1. **Research:** collect authoritative Tarkin/Depthcharge references and list unknowns.
-2. **Reproducible build:** build kernel and DTB artifacts in CI without touching a device.
-3. **Packaging validation:** inspect FIT structure and metadata in CI; validate board matching statically.
-4. **USB root handoff:** ensure required host/storage drivers are available before root mount; test discovery and timeout handling in a host-side harness.
-5. **Hardware validation planning:** document a non-destructive, approved test procedure before considering any device test.
-
-No milestone is complete merely because compilation succeeds. A successful CI build does not prove that the Chromebook will accept or boot the result.
-
-## References
-
-- Linux kernel documentation, *Chromebook Boot Flow*: https://docs.kernel.org/arch/arm/google/chromebook-boot-flow.html
-- ChromiumOS Depthcharge Tarkin support commit: https://chromium.googlesource.com/chromiumos/platform/depthcharge/+/f86b6d9dd3aba80633eacccbf99e08752fa7ea45
-- ChromiumOS Depthcharge Skywalker defconfig: https://chromium.googlesource.com/chromiumos/platform/depthcharge/+/refs/heads/firmware-ec-R136-16238.2.B/board/skywalker/defconfig
-- Linux kernel Tarkin v2 device-tree series (11 December 2026): https://lore-kernel.gnuweeb.org/linux-mediatek/20261211133756.18950-4-sinha.aryan03@gmail.com/T/
+The exact board model/revision/SKU and a read-only record of the currently active firmware's supported external-boot path are needed to prove that the correct Tarkin variant and boot route have been selected. Do not send passwords, serial numbers, or other personal identifiers.
 
 ## Safety boundary
 
-Routine development and CI must not write Chromebook firmware or internal storage. Firmware replacement, verified-boot bypass and bootloader flashing are outside this readiness work. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
+Routine development and CI must not write Chromebook firmware or internal storage. Firmware replacement, verified-boot bypass, and bootloader flashing are outside this work. No physical-device test is authorized by a successful CI build.
