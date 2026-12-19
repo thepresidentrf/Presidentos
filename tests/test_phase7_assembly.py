@@ -49,7 +49,7 @@ class Phase7Tests(unittest.TestCase):
         struct.pack_into(">10I", dtb, 0, 0xD00DFEED, 128, 56, 64, 40, 17, 16, 0, 8, 8)
         (self.phase5 / "kernel/mt8189-skywalker-tarkin.dtb").write_bytes(dtb)
         self._tar_gz(self.phase5 / "kernel/modules-root.tar.gz", {"lib/modules/test.ko": b"module"})
-        self._tar_gz(self.phase5 / "rootfs/rootfs-arm64.tar.gz", {"etc/presidentos-release": b"PRESIDENTOS"})
+        self._tar_gz(self.phase5 / "rootfs/rootfs-arm64.tar.gz", {"rootfs/etc/presidentos-release": b"PRESIDENTOS"})
         (self.phase6 / "initramfs-arm64.cpio.gz").write_bytes(make_newc([("init", b"#!/bin/sh"), ("bin/busybox", b"busybox")]))
         self.output = self.base / "out"
 
