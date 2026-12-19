@@ -17,10 +17,6 @@ on:
         description: Successful Phase 6 workflow run containing the ARM64 initramfs
         required: true
         default: "50123574687"
-      kernel_run_id:
-        description: Successful Tarkin kernel build workflow run
-        required: true
-        default: "50270191454"
 
 permissions:
   contents: read
@@ -38,7 +34,6 @@ jobs:
     env:
       PHASE5_RUN_ID: ${{ inputs.phase5_run_id || '50056037751' }}
       PHASE6_RUN_ID: ${{ inputs.phase6_run_id || '50123574687' }}
-      KERNEL_RUN_ID: ${{ inputs.kernel_run_id || '50270191454' }}
     steps:
       - name: Check out exact Phase 7 source revision
         uses: actions/checkout@v4
@@ -59,27 +54,6 @@ jobs:
           run-id: ${{ env.PHASE6_RUN_ID }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download Tarkin kernel build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: presidentos-tarkin-kernel-arm64
-          path: out/kernel
-          run-id: ${{ env.KERNEL_RUN_ID }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Overlay freshly built Tarkin kernel artifacts
-        run: |
-          set -euo pipefail
-          image="$(find out/kernel -type f -path "*/arch/arm64/boot/Image" -print -quit)"
-          dtb="$(find out/kernel -type f -name mt8189-skywalker-tarkin.dtb -print -quit)"
-          modules="$(find out/kernel -type f -name modules-root.tar.gz -print -quit)"
-          test -n "$image" && test -s "$image"
-          test -n "$dtb" && test -s "$dtb"
-          test -n "$modules" && test -s "$modules"
-          install -D "$image" out/phase5/kernel/Image
-          install -D "$dtb" out/phase5/kernel/mt8189-skywalker-tarkin.dtb
-          install -D "$modules" out/phase5/kernel/modules-root.tar.gz
-
       - name: Record exact source revisions
         id: source
         env:
@@ -88,13 +62,11 @@ jobs:
           set -euo pipefail
           phase5_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE5_RUN_ID}" --jq .head_sha)"
           phase6_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PHASE6_RUN_ID}" --jq .head_sha)"
-          kernel_commit="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${KERNEL_RUN_ID}" --jq .head_sha)"
           echo "phase5_commit=${phase5_commit}" >> "$GITHUB_OUTPUT"
           echo "phase6_commit=${phase6_commit}" >> "$GITHUB_OUTPUT"
-          echo "kernel_commit=${kernel_commit}" >> "$GITHUB_OUTPUT"
           echo "Phase 5: run ${PHASE5_RUN_ID}, commit ${phase5_commit}"
           echo "Phase 6: run ${PHASE6_RUN_ID}, commit ${phase6_commit}"
-          echo "Kernel: run ${KERNEL_RUN_ID}, commit ${kernel_commit}"
+          echo "Kernel and DTB: same Phase 5 run and commit"
 
       - name: Assemble and verify Phase 7 bundle
         run: |
@@ -107,8 +79,6 @@ jobs:
             --phase5-commit "${{ steps.source.outputs.phase5_commit }}" \
             --phase6-run-id "${PHASE6_RUN_ID}" \
             --phase6-commit "${{ steps.source.outputs.phase6_commit }}" \
-            --kernel-run-id "${KERNEL_RUN_ID}" \
-            --kernel-commit "${{ steps.source.outputs.kernel_commit }}"
           python3 scripts/assemble-phase7.py verify --bundle out/presidentos-phase7-arm64
 
       - name: Publish Phase 7 host-side bundle
