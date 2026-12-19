@@ -67,8 +67,8 @@ class Phase7Tests(unittest.TestCase):
     def _assemble(self):
         return assemble(Namespace(
             phase5_dir=self.phase5, phase6_dir=self.phase6, output=self.output,
-            phase5_run_id="50056037751", phase5_commit="fe1597f",
-            phase6_run_id="50123574687", phase6_commit="954c247",
+            phase5_run_id="50056037751", phase5_commit="fe1597f000000000000000000000000000000000",
+            phase6_run_id="50123574687", phase6_commit="fe1597f000000000000000000000000000000000",
         ))
 
     def test_assembles_and_verifies_bundle(self):
@@ -81,6 +81,24 @@ class Phase7Tests(unittest.TestCase):
         self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["totalsize"], 128)
         self.assertEqual(manifest["validation"]["tarkin_dtb_header"]["version"], 17)
         self.assertTrue((bundle / "SHA256SUMS").is_file())
+
+    def test_rejects_mismatched_phase_source_commits(self):
+        bundle = self._assemble()
+        manifest_path = bundle / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["sources"]["phase6"]["commit"] = "a" * 40
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaises(BundleError):
+            verify(bundle)
+
+    def test_rejects_kernel_provenance_mismatch(self):
+        bundle = self._assemble()
+        manifest_path = bundle / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["sources"]["kernel"]["run_id"] = "123456789"
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaises(BundleError):
+            verify(bundle)
 
     def test_rejects_missing_kernel(self):
         (self.phase5 / "kernel/Image").unlink()
