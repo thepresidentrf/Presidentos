@@ -40,20 +40,19 @@ def main():
         tmp=Path(td)
         phase5=tmp/"phase5"; phase6=tmp/"phase6"
         (phase5/"kernel").mkdir(parents=True); (phase5/"rootfs").mkdir()
-        (phase6/"initramfs").mkdir(parents=True)
+        phase6.mkdir()
         shutil.copy2(image,phase5/"kernel/Image")
         shutil.copy2(dtb,phase5/"kernel/mt8189-skywalker-tarkin.dtb")
         shutil.copy2(modules,phase5/"kernel/modules-root.tar.gz")
-        # Keep the rootfs archive intact: extracting it would rewrite absolute
-        # symlinks installed by Debian (for example LightDM's greeter link).
+        # Preserve Debian absolute symlinks by keeping the rootfs archive intact.
         shutil.copy2(root_tar,phase5/"rootfs/rootfs-arm64.tar.gz")
-        shutil.copy2(initrd,phase6/"initramfs/initramfs-arm64.cpio.gz")
+        # Phase 7 expects this file directly inside phase6.
+        shutil.copy2(initrd,phase6/"initramfs-arm64.cpio.gz")
         bundle=tmp/"phase7-bundle"
         subprocess.run(["python3","scripts/assemble-phase7.py","assemble",
             "--phase5-dir",str(phase5),"--phase6-dir",str(phase6),
             "--output",str(bundle),"--phase5-run-id",a.run_id,"--phase5-commit",a.commit,
             "--phase6-run-id",a.run_id,"--phase6-commit",a.commit],check=True)
-        bundle.mkdir(parents=True,exist_ok=True)
         status=("PRESIDENTOS USB CANDIDATE — HOST ASSEMBLY ONLY\n"
           "BOOTABLE=NO\nDEPLOYABLE=NO\nFLASHABLE=NO\n"
           "FIRMWARE_MODIFIED=NO\nCHROMEBOOK_INTERNAL_STORAGE_WRITTEN=NO\n"
