@@ -107,3 +107,18 @@ This is a source-level safety improvement, not evidence that a physical USB devi
 **The boot chain is NOT validated end to end and PRESIDENTIOS is NOT ready to boot on the CM1406.** The current repository proves component builds and host-side checks only. The decisive blockers remain the exact firmware/Depthcharge handoff and a Tarkin-specific USB host-controller device-tree implementation validated against the actual board. No complete USB disk image exists.
 
 No firmware, Chromebook internal storage, or USB device was written as part of this audit. Do not raw-write the host-side candidate or the standalone ext4 root-partition artifact.
+
+## Update — CI workflow #320 (2026-12-20)
+
+The current integration workflow completed all six jobs successfully on commit `4bc023ff1ad9764264a8f11559e11e98a751fd36`:
+https://github.com/thepresidentrf/Presidentos/actions/runs/50634918332
+
+The kernel integration script now fetches and applies the recorded dependency queue, including the MT8189 USB v3 series, Genio MT8189 v4 foundation and Tarkin/Skywalker v2 board series, before compiling the ARM64 Image, modules and `mt8189-skywalker-tarkin.dtb`. This is stronger source/build evidence than the earlier baseline, but the DTS audit still checks source presence and include consistency; it does not prove that the CM1406's external USB receptacle is correctly routed or usable as a host port.
+
+The four readiness gates remain:
+- Firmware acceptance of an external boot route: unverified on the target.
+- FIT/Depthcharge handoff: source selection algorithm traced, exact runtime IDs/configuration/load contract unresolved.
+- USB host-controller path: SoC dependency patches compile, but Tarkin connector/PHY/clock/regulator/interrupt routing is not hardware-validated.
+- Whole-disk USB layout: deliberately not generated until the preceding boot contract is known.
+
+The successful host-side candidate remains explicitly `BOOTABLE=NO`, `DEPLOYABLE=NO`, `FLASHABLE=NO`. Its ext4 root partition is not a disk image. Do not write it to the Chromebook or treat it as a bootable USB.
