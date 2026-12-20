@@ -82,3 +82,15 @@ The artifact contains the patch application report, ARM64 Image, `mt8189-skywalk
 3. Review the configuration for required Chromebook platform features and identify missing drivers without assuming unsupported board wiring.
 4. Continue the rootfs/desktop integration and verify the build pipeline independently.
 5. Keep device boot, firmware changes and internal-storage writes out of this phase; no Chromebook hardware validation has been performed.
+
+## Update — workflow #320 (2026-12-20)
+
+The current CI run completed all six jobs successfully:
+https://github.com/thepresidentrf/Presidentos/actions/runs/50634918332  
+Commit: `4bc023ff1ad9764264a8f11559e11e98a751fd36`
+
+The integration workflow successfully fetched/applied the recorded dependency queue (including MT8189 USB v3, Genio v4 and Tarkin/Skywalker v2) against the pinned linux-next baseline, then compiled the ARM64 Image, modules and Tarkin DTB. This supersedes the older note that the patch queue had not yet been imported into the build pipeline. It remains a CI compile result only.
+
+Important distinction: the patch queue provides SoC-level USB support and builds with the Tarkin board description, but the current source audit does not establish that the Chromebook's physical USB-C/USB-A port path is correctly enabled or electrically routed. No actual CM1406 USB host test has been performed. Firmware/FIT acceptance, runtime board IDs, load contract and whole-disk partition layout remain unresolved.
+
+The matching candidate artifact is still explicitly marked non-bootable and non-deployable. No firmware or internal storage was modified.
