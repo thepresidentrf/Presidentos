@@ -2,21 +2,26 @@
 
 ## Current decision: NOT READY
 
-The latest CI run builds all required host-side components, but its USB candidate is explicitly **not bootable**. Do not raw-write the candidate archive or the ext4 root-partition artifact to a USB drive expecting it to boot.
+The latest CI run builds the host-side components successfully, but its USB candidate is explicitly **not bootable** and **not deployable**. Do not raw-write the candidate archive or the ext4 root-partition artifact to a USB drive expecting it to boot.
 
-## Confirmed CI results
+## Latest verified CI results (2026-12-20)
 
-The workflow run on commit `1940df9121fe9b827bdb9eabf3631910b4a36eb9` completed successfully:
+Workflow run #313 completed successfully on branch `dev/rebuild-from-zero`, commit `84122d78a7cc205d88e6ab03ab4856850417121d`.
 
-- Tarkin ARM64 kernel `Image`, DTB and modules archive compiled.
-- ARM64 initramfs built.
-- Debian ARM64 + XFCE root filesystem built.
-- A 4 GiB ext4 root filesystem partition image created and checked.
-- Host-side USB candidate bundle assembled with provenance and checksums.
+Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/50607583596
 
-Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/50526613654
+All six jobs completed successfully:
 
-The ext4 artifact is a **root partition image only**. It is not a partitioned USB disk image, a ChromeOS kernel partition, or a bootable image.
+- Tarkin ARM64 kernel integration: Linux `Image`, Tarkin DTB and modules built.
+- Repository and Python checks: foundation, shell/Python syntax and unit tests passed.
+- Debian ARM64 minimal root filesystem: built and validated.
+- Debian ARM64 + XFCE root filesystem: built and validated; 4 GiB ext4 root partition image created and checked.
+- Standalone ARM64 initramfs: built.
+- Host-side USB candidate: assembled and verified.
+
+Published artifacts include the kernel, initramfs, Debian rootfs archive, XFCE ext4 root-partition image, and `presidentos-usb-candidate-not-bootable`. The candidate artifact SHA-256 is `b05144fac54618b9cb454ec411a6415ea3502d39b18afaebd7c26da37f7ce376`; the kernel artifact SHA-256 is `354384ed39a6f96747d2c2de1eb43c99c2f5667aad7e8c120b7c34414ab89eb4`.
+
+The ext4 artifact is a **root partition image only**. It is not a partitioned USB disk image, a ChromeOS kernel partition, or a bootable image. The candidate manifest intentionally keeps `bootable=false`, `deployable=false`, FIT metadata unresolved, and the Depthcharge handoff unverified.
 
 ## USB root initramfs behavior
 
@@ -52,8 +57,7 @@ No Chromebook information is needed for the source and CI checks above. Before a
 
 ## Safety boundary
 
-Do not write to internal storage or alter firmware as part of routine development. Firmware replacement, verified-boot bypass and bootloader flashing are outside this project workflow. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
-
+Do not write to internal storage or alter firmware as part of routine development. Firmware replacement, verified-boot bypass and bootloader flashing are outside the project workflow. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
 
 ## New upstream MT8189 USB work (checked 2026-12-20)
 
