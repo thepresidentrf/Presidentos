@@ -31,7 +31,7 @@ class UsbRootInitramfsTests(unittest.TestCase):
     def test_no_automatic_fallback_to_internal_emmc(self):
         init = (ROOT / "initramfs" / "init").read_text(encoding="utf-8")
         self.assertIn("internal eMMC", init)
-        self.assertIn("no removable USB partition containing PRESIDENTIOS", init)
+        self.assertIn("no removable USB partition containing PRESIDENTIOS was found", init)
 
     def test_kernel_fragment_declares_builtin_usb_root_stack(self):
         config = (ROOT / "kernel" / "configs" / "tarkin-arm64.fragment").read_text(
