@@ -68,3 +68,24 @@ References:
 - https://lore.kernel.org/linux-mediatek/20261211133756.18950-2-sinha.aryan03@gmail.com/
 
 Action: compare the current PRESIDENTOS kernel base against the patch series and its prerequisites; integrate only a compatible, reviewable set; then audit the Tarkin DTS port routing, PHYs, clocks, regulators and Type-C mapping. Do not treat this patch series alone as proof that USB boot works on CM1406.
+
+## Latest validation — workflow #320 (2026-12-20)
+
+Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/50634918332  
+Commit: `4bc023ff1ad9764264a8f11559e11e98a751fd36`
+
+All six CI jobs completed successfully: repository/Python checks, minimal rootfs, XFCE rootfs, initramfs, Tarkin ARM64 kernel integration, and host-side candidate assembly. The kernel integration script applies the pinned MT8189 dependency queue, including MT8189 USB v3, Genio v4 and Tarkin/Skywalker v2 series, then builds the ARM64 Image and Tarkin DTB. This establishes that the selected patch queue applies and compiles in CI; it does not establish that the Chromebook's physical USB ports are enabled or operational.
+
+Artifacts:
+- Candidate bundle: `presidentos-usb-candidate-not-bootable` (555,426,736 bytes; archive digest `b897c343a8c1247247b77322ac603a0f276ea6e2fdae1a09fb535b6eabbadff1`).
+- Kernel bundle: `presidentos-tarkin-kernel-arm64` (116,496,195 bytes).
+- XFCE ext4 root partition: separate artifact; not a whole-disk image.
+
+## Four requested gates — current disposition
+
+1. **Firmware/external-boot acceptance — BLOCKED on target evidence.** CI cannot inspect which external-boot route the exact CM1406 firmware accepts. No firmware changes or verified-boot bypass are part of this project.
+2. **FIT / Depthcharge handoff — BLOCKED on exact contract.** The source-level FIT selection algorithm is documented, but runtime board revision/SKU, expected compatible strings, default configuration, load constraints and kernel command line are not established. Do not invent these values or package a guessed FIT.
+3. **Tarkin USB controller and port path — PARTIALLY ADVANCED.** The dependency queue now fetches/applies MT8189 USB v3 and its Genio/Tarkin prerequisite series, and the resulting kernel/DTB compile. The initial Tarkin board DTS still does not prove Chromebook USB host-controller, PHY, clock, regulator, interrupt and connector routing. A compile is not a port test.
+4. **Whole USB disk image — INTENTIONALLY GATED.** No partition layout or firmware boot partition format can be selected until gates 1–3 define the real handoff. The current ext4 file is only a Linux root partition. A whole-disk image made now would be speculative and must not be presented as bootable.
+
+**Decision remains NOT READY / NOT BOOTABLE.** No artifact from workflow #320 should be raw-written to a USB stick as a boot image. The Chromebook's internal storage and firmware remain untouched.
