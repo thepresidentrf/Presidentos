@@ -81,3 +81,29 @@ A Linux v3 patch series posted 2026-12-10 adds MT8189-specific MTU3/xHCI support
 - [Tarkin board DTS series](https://lore.kernel.org/linux-mediatek/20261211133756.18950-2-sinha.aryan03@gmail.com/)
 
 This is a concrete path for the USB blocker, not a finished solution. PRESIDENTOS must check the kernel base and prerequisites, integrate a coherent patch set, and verify Tarkin's USB controller/PHY/clock/regulator/port descriptions before any USB-boot claim.
+
+## Read-only chain audit — 2026-12-20
+
+The repository was re-audited against the actual boot scripts and current build workflow.
+
+| Link | Audit result | Evidence / remaining condition |
+|---|---|---|
+| Chromebook firmware → external boot | **Unverified** | The current device's accepted external-boot route and policy are not established by repository sources. |
+| Firmware → Depthcharge FIT selection | **Source algorithm understood; target contract missing** | Depthcharge matches board/revision/SKU compatibles and requires a kernel plus FDT. Runtime Tarkin IDs and the expected FIT configuration/default are unknown. |
+| Depthcharge → Linux kernel | **Compile-only** | CI builds a Depthcharge ARM64 ELF for compile validation, not a firmware payload or a tested handoff. |
+| Kernel → Tarkin DTB | **Built; board peripherals incomplete** | The DTB target compiles, but the submitted Tarkin board baseline explicitly omits Chromebook USB-controller enablement. |
+| Kernel → USB mass storage | **Not established** | Built-in xHCI/storage Kconfig symbols are present, but the board DTS does not yet describe a proven USB controller/PHY/port path for CM1406. |
+| Initramfs → USB root | **Host logic tightened; hardware discovery untested** | Initramfs now rejects explicit `root=/dev/...` arguments and only scans partitions on devices whose sysfs `removable` flag is `1`. It checks the PRESIDENTIOS marker and `/sbin/init` before switching root. |
+| USB root → Debian/XFCE | **Rootfs built; runtime untested** | The ext4 root partition and XFCE rootfs build in CI, but no real boot or desktop session has been observed. |
+
+### Corrective change made during this audit
+
+The earlier initramfs accepted an explicit `/dev/...` root argument. That could have allowed an unverified command line to select internal storage, even though automatic discovery was USB-only. This path has been removed: only `root=auto-usb` (or the legacy alias `root=USB`) is accepted. A regression test now checks that explicit root devices are rejected.
+
+This is a source-level safety improvement, not evidence that a physical USB device is detected. Some USB sticks report `removable=0`; those will fail closed and will not be selected.
+
+### Current verdict
+
+**The boot chain is NOT validated end to end and PRESIDENTIOS is NOT ready to boot on the CM1406.** The current repository proves component builds and host-side checks only. The decisive blockers remain the exact firmware/Depthcharge handoff and a Tarkin-specific USB host-controller device-tree implementation validated against the actual board. No complete USB disk image exists.
+
+No firmware, Chromebook internal storage, or USB device was written as part of this audit. Do not raw-write the host-side candidate or the standalone ext4 root-partition artifact.
