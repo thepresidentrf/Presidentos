@@ -71,3 +71,13 @@ The exact board revision/SKU and a read-only record of the currently active firm
 ## Safety boundary
 
 Routine development and CI must not write Chromebook firmware or internal storage. Firmware replacement, verified-boot bypass, and bootloader flashing are outside this work. No physical-device test is authorized by a successful CI build.
+
+
+## Update: MT8189 USB enablement work found (2026-12-20)
+
+A Linux v3 patch series posted 2026-12-10 adds MT8189-specific MTU3/xHCI support, including wakeup handling. It describes five MT8189 USB controllers; only controller 0 is behind MTU3. The author reports testing on Genio 720-EVK (MT8391) and 520-EVK (MT8371), not on the Tarkin Chromebook. The public thread contains review acknowledgements for binding fixes but does not prove that the full series is merged or that Tarkin's exact USB port topology is enabled.
+
+- [MT8189 USB v3 patch series](https://lore.kernel.org/linux-mediatek/20261210-mt8189-add-usb-support-v3-0-c013073fe561@collabora.com/)
+- [Tarkin board DTS series](https://lore.kernel.org/linux-mediatek/20261211133756.18950-2-sinha.aryan03@gmail.com/)
+
+This is a concrete path for the USB blocker, not a finished solution. PRESIDENTOS must check the kernel base and prerequisites, integrate a coherent patch set, and verify Tarkin's USB controller/PHY/clock/regulator/port descriptions before any USB-boot claim.
