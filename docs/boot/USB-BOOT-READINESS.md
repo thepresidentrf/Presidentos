@@ -53,3 +53,14 @@ No Chromebook information is needed for the source and CI checks above. Before a
 ## Safety boundary
 
 Do not write to internal storage or alter firmware as part of routine development. Firmware replacement, verified-boot bypass and bootloader flashing are outside this project workflow. A physical-device test is out of scope until the boot contract is complete and independently reviewed.
+
+
+## New upstream MT8189 USB work (checked 2026-12-20)
+
+A v3 Linux patch series dated 2026-12-10 adds MT8189 support around the MTU3 and MediaTek xHCI wakeup paths. It documents five USB controllers on MT8189 and says only controller 0 is behind MTU3. The series was tested on Genio 720-EVK (MT8391) and 520-EVK (MT8371), not on Tarkin/CM1406. The public thread shows review acknowledgements on two binding fixes, but does not establish that the full series is merged or that the Tarkin board DTS enables the correct USB ports.
+
+References:
+- https://lore.kernel.org/linux-mediatek/20261210-mt8189-add-usb-support-v3-0-c013073fe561@collabora.com/
+- https://lore.kernel.org/linux-mediatek/20261211133756.18950-2-sinha.aryan03@gmail.com/
+
+Action: compare the current PRESIDENTOS kernel base against the patch series and its prerequisites; integrate only a compatible, reviewable set; then audit the Tarkin DTS port routing, PHYs, clocks, regulators and Type-C mapping. Do not treat this patch series alone as proof that USB boot works on CM1406.
