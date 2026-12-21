@@ -56,24 +56,24 @@ def main() -> int:
     # nodes. Add only the two nodes confirmed by the live CM1406 device tree.
     if "CLK_TOP_USB2_PHY_RF_P3_EN" not in common_text + soc_text:
         fail("MT8189 port-3 PHY reference clock is missing")
-    parent = find_block(soc_text, r"u3phy3:\\s*t-phy@11b00000\\s*\\{")
+    parent = find_block(soc_text, r"u3phy3:\s*t-phy@11b00000\s*\{")
     if not parent:
         fail("u3phy3 parent node not found")
     _, parent_open, parent_end = parent
     parent_body = soc_text[parent_open + 1:parent_end]
     missing = []
     for label, address in (("u2port3", "11b00000"), ("u3port3", "11b00700")):
-        if not re.search(rf"{label}:\\s*usb-phy@{address}", parent_body):
+        if not re.search(rf"{label}:\s*usb-phy@{address}", parent_body):
             missing.append(
-                f"\\t{label}: usb-phy@{address} {{\\n"
-                f"\\t\\treg = <0 0x{address} 0 0x700>;\\n"
-                f"\\t\\tclocks = <&topckgen_clk CLK_TOP_USB2_PHY_RF_P3_EN>;\\n"
-                f'\\t\\tclock-names = "ref";\\n'
-                f"\\t\\t#phy-cells = <1>;\\n"
-                f"\\t}};"
+                f"\t{label}: usb-phy@{address} {{\n"
+                f"\t\treg = <0 0x{address} 0 0x700>;\n"
+                f"\t\tclocks = <&topckgen_clk CLK_TOP_USB2_PHY_RF_P3_EN>;\n"
+                f'\t\tclock-names = "ref";\n'
+                f"\t\t#phy-cells = <1>;\n"
+                f"\t}};"
             )
     if missing:
-        soc_text = soc_text[:parent_end] + "\\n" + "\\n".join(missing) + "\\n" + soc_text[parent_end:]
+        soc_text = soc_text[:parent_end] + "\n" + "\n".join(missing) + "\n" + soc_text[parent_end:]
         soc.write_text(soc_text, encoding="utf-8")
 
     additions = []
