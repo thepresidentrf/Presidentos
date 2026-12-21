@@ -29,7 +29,7 @@ def parse_dtb(path: Path) -> list[tuple[str, dict[str, bytes]]]:
     def string_at(offset: int) -> str:
         if offset >= len(strings):
             raise ValueError(f"property name offset {offset} is out of range")
-        end = strings.find(b"\\0", offset)
+        end = strings.find(b"\0", offset)
         if end < 0:
             raise ValueError("unterminated property name")
         return strings[offset:end].decode("ascii", errors="replace")
@@ -41,7 +41,7 @@ def parse_dtb(path: Path) -> list[tuple[str, dict[str, bytes]]]:
         token = struct.unpack(">I", data[pos:pos + 4])[0]
         pos += 4
         if token == FDT_BEGIN_NODE:
-            end = data.find(b"\\0", pos, struct_end)
+            end = data.find(b"\0", pos, struct_end)
             if end < 0:
                 raise ValueError("unterminated node name")
             name = data[pos:end].decode("ascii", errors="replace")
@@ -76,7 +76,7 @@ def parse_dtb(path: Path) -> list[tuple[str, dict[str, bytes]]]:
 def strings(prop: bytes | None) -> list[str]:
     if prop is None:
         return []
-    return [x.decode("ascii", errors="replace") for x in prop.rstrip(b"\\0").split(b"\\0") if x]
+    return [x.decode("ascii", errors="replace") for x in prop.rstrip(b"\0").split(b"\0") if x]
 
 
 def main() -> int:
@@ -133,8 +133,8 @@ def main() -> int:
         "NOTE=interrupt, Type-C routing, or successful physical USB enumeration.",
     ]
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    print("\\n".join(lines))
+    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
     return 0
 
 
