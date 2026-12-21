@@ -52,8 +52,10 @@ def main() -> int:
         xhci.group(1), re.S
     ):
         fail("xhci3 does not reference the expected u2port3/u3port3 PHY pair")
-    # Some MT8189 snapshots carry xhci3 references but omit the PHY child
-    # nodes. Add only the two nodes confirmed by the live CM1406 device tree.
+    # Reuse the PHY labels supplied by the MT8189 SoC DTS. Some kernel
+    # snapshots name the child nodes usb-phy@0/@700 (offsets within the
+    # parent T-PHY range), not with their translated physical addresses.
+    # Only add a child if its label is genuinely absent.
     if "CLK_TOP_USB2_PHY_RF_P3_EN" not in common_text + soc_text:
         fail("MT8189 port-3 PHY reference clock is missing")
     parent = find_block(soc_text, r"u3phy3:\s*t-phy@11b00000\s*\{")
@@ -63,7 +65,7 @@ def main() -> int:
     parent_body = soc_text[parent_open + 1:parent_end]
     missing = []
     for label, address in (("u2port3", "11b00000"), ("u3port3", "11b00700")):
-        if not re.search(rf"{label}:\s*usb-phy@{address}", parent_body):
+        if not re.search(rf"\b{label}\s*:", parent_body):
             missing.append(
                 f"\t{label}: usb-phy@{address} {{\n"
                 f"\t\treg = <0 0x{address} 0 0x700>;\n"
@@ -75,6 +77,9 @@ def main() -> int:
     if missing:
         soc_text = soc_text[:parent_end] + "\n" + "\n".join(missing) + "\n" + soc_text[parent_end:]
         soc.write_text(soc_text, encoding="utf-8")
+    for label in ("u2port3", "u3port3"):
+        if not re.search(rf"\b{label}\s*:", parent_body + "\n" + "\n".join(missing)):
+            fail(f"{label} PHY definition is missing after port-3 integration")
 
     additions = []
     for label in ("xhci3", "u3phy3"):
