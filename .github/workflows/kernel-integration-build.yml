@@ -10,6 +10,7 @@ on:
       - "scripts/prepare-kernel-baseline.sh"
       - "scripts/integrate-kernel-patches.sh"
       - "scripts/build-kernel-tarkin.sh"
+      - "scripts/audit-tarkin-usb-dtb.py"
       - "kernel/configs/tarkin-arm64.fragment"
       - ".github/workflows/kernel-integration-build.yml"
   workflow_dispatch:
@@ -57,6 +58,7 @@ jobs:
             ${{ runner.temp }}/presidentos-kernel-build/modules-root.tar.gz
             ${{ runner.temp }}/presidentos-kernel-build/.config
             ${{ runner.temp }}/presidentos-kernel-build/BUILD-REPORT.txt
+            ${{ runner.temp }}/presidentos-kernel-build/USB-DTB-REPORT.txt
             ${{ runner.temp }}/presidentos-kernel-build/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
