@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Enable only the MT8189 USB3 port proven active on Google Tarkin/CM1406.
-
-The live ChromeOS DTB supplied for this board shows xhci3 (0x11260000)
-using u2port3 (phandle 0x52) and u3port3 (phandle 0x53), both under
-u3phy3 (0x11b00000). This script changes only the two parent status
-properties to match the live board tree; it does not invent routing,
-clocks, regulators, interrupts, or PHY references.
-"""
+"""Enable only the MT8189 USB3 port proven active on Google Tarkin/CM1406."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
@@ -19,8 +12,7 @@ def fail(message: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", type=Path, required=True,
-                        help="patched Linux source tree")
+    parser.add_argument("--source", type=Path, required=True)
     args = parser.parse_args()
     dts_dir = args.source / "arch/arm64/boot/dts/mediatek"
     board = dts_dir / "mt8189-skywalker-tarkin.dts"
@@ -34,39 +26,43 @@ def main() -> int:
     common_text = common.read_text(encoding="utf-8")
     soc_text = soc.read_text(encoding="utf-8")
 
-    # Confirm the SoC labels and their expected addresses/PHY relationship.
     if not re.search(r"xhci3:\s*usb@11260000", soc_text):
         fail("xhci3 label/address does not match expected MT8189 USB controller")
     if not re.search(r"u3phy3:\s*t-phy@11b00000", soc_text):
         fail("u3phy3 label/address does not match expected MT8189 T-PHY")
-    xhci = re.search(r"xhci3:\s*usb@11260000\s*\\{(.*?)\\n\\s*};", soc_text, re.S)
-    if not xhci or not re.search(r"phys\s*=\s*<\s*&u2port3\s+PHY_TYPE_USB2\s*>\s*,\s*<\s*&u3port3\s+PHY_TYPE_USB3\s*>", xhci.group(1), re.S):
+    xhci = re.search(r"xhci3:\s*usb@11260000\s*\{(.*?)\n\s*};", soc_text, re.S)
+    if not xhci or not re.search(
+        r"phys\s*=\s*<\s*&u2port3\s+PHY_TYPE_USB2\s*>\s*,\s*<\s*&u3port3\s+PHY_TYPE_USB3\s*>",
+        xhci.group(1), re.S
+    ):
         fail("xhci3 does not reference the expected u2port3/u3port3 PHY pair")
-    if not re.search(r"u2port3:\s*usb-phy@11b00000", soc_text) or not re.search(r"u3port3:\s*usb-phy@11b00700", soc_text):
-        fail("USB PHY3 child nodes are missing or at unexpected addresses")
+    if not re.search(r"u2port3:\s*usb-phy@11b00000", soc_text):
+        fail("USB2 PHY3 child node is missing or at an unexpected address")
+    if not re.search(r"u3port3:\s*usb-phy@11b00700", soc_text):
+        fail("USB3 PHY3 child node is missing or at an unexpected address")
 
     additions = []
     for label in ("xhci3", "u3phy3"):
-        pattern = rf"&{label}\s*\\{{(.*?)\\n\\}};"
+        pattern = rf"&{label}\s*\{{(.*?)\n\}};"
         match = re.search(pattern, board_text, re.S)
         if match:
-            if re.search(r'\bstatus\s*=\s*"disabled"', match.group(1)):
-                replacement = match.group(1).replace('status = "disabled";', 'status = "okay";')
+            body = match.group(1)
+            if re.search(r'\bstatus\s*=\s*"disabled"', body):
+                replacement = re.sub(r'status\s*=\s*"disabled"', 'status = "okay"', body)
                 board_text = board_text[:match.start(1)] + replacement + board_text[match.end(1):]
-            elif re.search(r'\bstatus\s*=\s*"okay"', match.group(1)):
+            elif re.search(r'\bstatus\s*=\s*"okay"', body):
                 continue
             else:
-                fail(f"&{label} already has an override without an explicit status; inspect manually")
+                fail(f"&{label} already has an override without explicit status")
         else:
             additions.append(f'&{label} {{\n\tstatus = "okay";\n}};')
     if additions:
-        board_text = board_text.rstrip() + "\n\n/* USB port verified against the live ChromeOS DTB on CM1406. */\n" + "\n\n".join(additions) + "\n"
+        board_text = board_text.rstrip() + "\n\n/* USB port verified against live ChromeOS DTB on CM1406. */\n"
+        board_text += "\n\n".join(additions) + "\n"
     board.write_text(board_text, encoding="utf-8")
-    print("Tarkin USB board overlay applied:")
-    print("- xhci3 @ 0x11260000: status okay")
-    print("- u3phy3 @ 0x11b00000: status okay")
-    print("- u2port3 @ 0x11b00000 and u3port3 @ 0x11b00700: unchanged, linked by existing phys references")
-    print("No other USB controllers, PHYs, Type-C routing, regulators, or firmware settings changed.")
+    print("Tarkin USB overlay applied: xhci3@11260000 + u3phy3@11b00000 enabled.")
+    print("Existing phys references to u2port3@11b00000 and u3port3@11b00700 retained.")
+    print("No other controllers, PHYs, Type-C routing, regulators, or firmware changed.")
     return 0
 
 if __name__ == "__main__":
