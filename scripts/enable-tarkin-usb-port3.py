@@ -37,7 +37,7 @@ def main() -> int:
     ):
         fail("xhci3 does not reference the expected u2port3/u3port3 PHY pair")
     # PHY child definitions may live in a shared include rather than mt8189.dtsi.
-    all_dts = "\n".join(path.read_text(encoding="utf-8") for path in dts_dir.glob("*.dts*"))
+    all_dts = "\n".join(path.read_text(encoding="utf-8") for path in dts_dir.rglob("*.dts*"))
     if not re.search(r"u2port3:\s*usb-phy@11b00000", all_dts):
         fail("USB2 PHY3 label/address missing from the combined MT8189 DTS includes")
     if not re.search(r"u3port3:\s*usb-phy@11b00700", all_dts):
