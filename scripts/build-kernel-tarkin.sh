@@ -28,7 +28,7 @@ esac
   [[ -z "$(find "$OUTPUT_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]] || fail "output directory must be empty; refusing to overwrite existing files"
 }
 
-for tool in make sha256sum; do
+for tool in make sha256sum python3; do
   command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"
 done
 command -v "${CROSS_COMPILE}gcc" >/dev/null 2>&1 || fail "ARM64 cross compiler not found: ${CROSS_COMPILE}gcc"
@@ -66,6 +66,10 @@ DTB="$OUTPUT_DIR/$DTB_TARGET"
 [[ -s "$IMAGE" ]] || fail "ARM64 Image was not produced"
 [[ -s "$DTB" ]] || fail "Tarkin DTB was not produced"
 
+USB_DTB_REPORT="$OUTPUT_DIR/USB-DTB-REPORT.txt"
+python3 "$(dirname "$0")/audit-tarkin-usb-dtb.py" --dtb "$DTB" --output "$USB_DTB_REPORT"
+[[ -s "$USB_DTB_REPORT" ]] || fail "Tarkin USB DTB audit report was not produced"
+
 echo "Installing built modules into an isolated staging directory"
 make -C "$SOURCE_DIR" O="$OUTPUT_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
   INSTALL_MOD_PATH="$OUTPUT_DIR/modules-root" modules_install
@@ -86,6 +90,7 @@ make -C "$SOURCE_DIR" O="$OUTPUT_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" 
   echo "Chromebook boot: not tested"
   echo "Firmware: not modified"
   echo "Internal storage: not written"
+  echo "USB DTB audit: USB-DTB-REPORT.txt (inspect controller/PHY status)"
 } > "$OUTPUT_DIR/BUILD-REPORT.txt"
 
 echo "ARM64 Image, modules, and Tarkin DTB build completed."
