@@ -122,3 +122,67 @@ The four readiness gates remain:
 - Whole-disk USB layout: deliberately not generated until the preceding boot contract is known.
 
 The successful host-side candidate remains explicitly `BOOTABLE=NO`, `DEPLOYABLE=NO`, `FLASHABLE=NO`. Its ext4 root partition is not a disk image. Do not write it to the Chromebook or treat it as a bootable USB.
+
+
+## Pinned bootloader contract audit — 2026-12-21
+
+The Phase 4 build script pins the exact upstream inputs used for its compile-validation build:
+
+- Coreboot: `42bf1935ff55dd10da1d54091489e923b07c971c`
+- Depthcharge: `092fd201fa49e5e1dd52afd9b58c574889ef77b1`
+- Chrome EC headers: `6176b02273789f262bcc32dfe5a30b1dad2b9451`
+- vboot_reference: `7fc655b82135d4c92f0d0fcacec3d956a7fe8cae`
+
+The exact pinned sources were inspected rather than relying on the older revisions cited above.
+
+### What the pinned Skywalker/Tarkin configuration establishes
+
+Depthcharge's `configs/config.baseboard.skywalker` enables FIT and supplies these compile-time memory-layout settings:
+
+| Symbol | Value | Meaning in this Depthcharge configuration |
+|---|---:|---|
+| `CONFIG_BASE_ADDRESS` | `0xF1000000` | Depthcharge base address used by the ARM64 memory exclusion logic |
+| `CONFIG_KERNEL_START` | `0xD0000000` | Kernel-start boundary used by the same logic |
+| `CONFIG_KERNEL_FDT_ADDR` | `0xF0000000` | FDT address boundary used by the same logic |
+| `CONFIG_KERNEL_FIT` | `y` | Enables FIT kernel handling |
+
+The Tarkin fragment adds the TPS6699X EC, MKBP keymatrix V3.0 and BOE panel selection. It does not override those four baseboard settings. The PRESIDENTOS Phase 4 script merges the pinned `config.baseboard.skywalker` and `config.tarkin` fragments before Kconfig resolution.
+
+These are values in the pinned Depthcharge source configuration. They are **not** evidence that the active firmware on the user's Chromebook was built from these exact sources, nor do they identify the contents or acceptance policy of its firmware FIT.
+
+### Exact FIT selection behavior in the pinned Depthcharge source
+
+The pinned `src/boot/fit.c` confirms the following:
+
+1. Depthcharge reads the FIT `/images` and `/configurations` nodes.
+2. A candidate configuration is skipped unless it references both a kernel image and an FDT image. A ramdisk reference is optional.
+3. The configuration's `compatible` property is ranked against the platform preference list. The best-ranked match is selected.
+4. If there is no compatible match, the named `/configurations/default` configuration is used if it is valid. If neither a match nor a valid default exists, FIT loading fails.
+5. For a legacy configuration without its own `compatible` property, Depthcharge attempts to read it from the FDT. That fallback rejects compressed FDTs and FDT overlays.
+6. The base compatible is derived from coreboot's runtime mainboard part string. For the pinned Tarkin board choice, coreboot sets the part number to `Tarkin`, so the base string is `google,tarkin`. Depthcharge additionally tries revision/SKU-specific forms when those runtime IDs are defined, in this order: part+revision+SKU, part+revision, part+SKU, then the base part string.
+
+The exact board revision/SKU values are still unavailable from source alone. Therefore PRESIDENTOS must not manufacture a revision/SKU compatible string.
+
+### ARM64 kernel placement: an important correction to the load-address question
+
+In the pinned `src/arch/arm/boot64.c`, the ARM64 handoff does not simply jump to a fixed FIT `load` address. It reads the Linux ARM64 Image header, uses `text_offset` and `image_size`, finds a suitable free physical-memory range, subtracts reserved memory and the configured low-memory exclusion region, and selects a 2 MiB-aligned placement (with physical KASLR unless configured otherwise). The selected kernel is decompressed/copied there before the handoff.
+
+The FIT image parser in the pinned `src/boot/fit.c` records the image data and compression method; it does not read a FIT image-node `load` property into its image structure. Consequently, a guessed FIT `load` property is not a substitute for understanding this ARM64 placement algorithm.
+
+The selected FDT is separately updated with `/chosen`, memory and ramdisk information, then flattened and passed to the ARM64 Linux handoff. This confirms source-level behavior, not a hardware-tested handoff.
+
+Pinned source links:
+- [Depthcharge FIT parser](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/boot/fit.c)
+- [Depthcharge ARM64 placement and handoff](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/arch/arm/boot64.c)
+- [Depthcharge Skywalker base configuration](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/configs/config.baseboard.skywalker)
+- [Depthcharge Tarkin configuration](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/configs/config.tarkin)
+- [Coreboot Skywalker/Tarkin Kconfig](https://github.com/coreboot/coreboot/blob/42bf1935ff55dd10da1d54091489e923b07c971c/src/mainboard/google/skywalker/Kconfig)
+- [Coreboot Skywalker/Tarkin board choices](https://github.com/coreboot/coreboot/blob/42bf1935ff55dd10da1d54091489e923b07c971c/src/mainboard/google/skywalker/Kconfig.name)
+
+### What this resolves — and what it does not
+
+**Resolved from pinned source:** FIT is enabled in the Skywalker baseboard config; the Tarkin fragment inherits the three memory-layout values; the base Tarkin compatible and compatible-ranking algorithm are known; the ARM64 kernel placement algorithm is known.
+
+**Still unresolved:** actual runtime board ID/SKU; actual firmware FIT contents and default configuration; whether this Chromebook's active firmware accepts the candidate format or external USB boot; exact firmware-to-kernel command line; and hardware validation of the Tarkin USB host-controller/PHY/port path.
+
+This narrows the source-level investigation but does not change the release decision: no bootable USB disk image is justified yet. No firmware or Chromebook internal storage was changed.
