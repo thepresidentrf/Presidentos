@@ -118,6 +118,9 @@ apply_series genio-mt8189-v4
 fetch_series tarkin-skywalker-v2 "20261211133756.18950-1-sinha.aryan03@gmail.com" 3
 apply_series tarkin-skywalker-v2
 
+# Enable only the USB controller/PHY pair confirmed in the live CM1406 DTB.
+python3 "$(dirname "$0")/enable-tarkin-usb-port3.py" --source "$SOURCE_DIR"
+
 bash "$(dirname "$0")/audit-kernel-tree.sh" "$SOURCE_DIR"
 {
   echo
