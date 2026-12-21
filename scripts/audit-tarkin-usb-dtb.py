@@ -108,14 +108,23 @@ def main() -> int:
     node_map = dict(nodes)
     xhci3_path = "/soc/usb@11260000"
     tphy3_path = "/soc/t-phy@11b00000"
-    u2port3_path = tphy3_path + "/usb-phy@11b00000"
-    u3port3_path = tphy3_path + "/usb-phy@11b00700"
+    def child_by_unit(parent: str, units: tuple[str, ...]) -> dict[str, bytes]:
+        prefix = parent.rstrip("/") + "/"
+        for path, props in nodes:
+            if path.startswith(prefix) and path.count("/") == prefix.count("/") and path.rsplit("/", 1)[-1] in units:
+                return props
+        return {}
+    # MT8189 DTS expresses child PHY addresses as offsets within the T-PHY
+    # range (usb-phy@0 and usb-phy@700), while live DT reads show translated
+    # physical addresses 0x11b00000 and 0x11b00700.
+    u2port3_props = ("usb-phy@0", "usb-phy@11b00000")
+    u3port3_props = ("usb-phy@700", "usb-phy@11b00700")
     def cell(prop: bytes | None) -> int | None:
         return struct.unpack(">I", prop)[0] if prop is not None and len(prop) == 4 else None
     xhci3 = node_map.get(xhci3_path, {})
     tphy3 = node_map.get(tphy3_path, {})
-    u2port3 = node_map.get(u2port3_path, {})
-    u3port3 = node_map.get(u3port3_path, {})
+    u2port3 = child_by_unit(tphy3_path, u2port3_props)
+    u3port3 = child_by_unit(tphy3_path, u3port3_props)
     phys_cells = list(struct.unpack(f">{len(xhci3.get('phys', b'')) // 4}I", xhci3["phys"])) if xhci3.get("phys") and len(xhci3["phys"]) % 4 == 0 else []
     expected_phys = [cell(u2port3.get("phandle")), 3, cell(u3port3.get("phandle")), 4]
     port3_match = (
