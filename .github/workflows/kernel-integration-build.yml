@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/prepare-kernel-baseline.sh"
       - "scripts/integrate-kernel-patches.sh"
+      - "scripts/enable-tarkin-usb-port3.py"
       - "scripts/build-kernel-tarkin.sh"
       - "scripts/audit-tarkin-usb-dtb.py"
       - "kernel/configs/tarkin-arm64.fragment"
