@@ -103,6 +103,28 @@ def main() -> int:
 
     enabled_controllers = [x for x in controllers if x[1] in ("okay", "ok", "okay (implicit)")]
     enabled_phys = [x for x in usb_phys if x[1] in ("okay", "ok", "okay (implicit)")]
+
+    # Validate the exact CM1406 port-3 path observed in the live ChromeOS DTB.
+    node_map = dict(nodes)
+    xhci3_path = "/soc/usb@11260000"
+    tphy3_path = "/soc/t-phy@11b00000"
+    u2port3_path = tphy3_path + "/usb-phy@11b00000"
+    u3port3_path = tphy3_path + "/usb-phy@11b00700"
+    def cell(prop: bytes | None) -> int | None:
+        return struct.unpack(">I", prop)[0] if prop is not None and len(prop) == 4 else None
+    xhci3 = node_map.get(xhci3_path, {})
+    tphy3 = node_map.get(tphy3_path, {})
+    u2port3 = node_map.get(u2port3_path, {})
+    u3port3 = node_map.get(u3port3_path, {})
+    phys_cells = list(struct.unpack(f">{len(xhci3.get('phys', b'')) // 4}I", xhci3["phys"])) if xhci3.get("phys") and len(xhci3["phys"]) % 4 == 0 else []
+    expected_phys = [cell(u2port3.get("phandle")), 3, cell(u3port3.get("phandle")), 4]
+    port3_match = (
+        bool(xhci3) and bool(tphy3) and bool(u2port3) and bool(u3port3)
+        and (strings(xhci3.get("status")) or ["okay"])[0] in ("okay", "ok")
+        and (strings(tphy3.get("status")) or ["okay"])[0] in ("okay", "ok")
+        and all(value is not None for value in expected_phys)
+        and phys_cells == expected_phys
+    )
     lines = [
         "PRESIDENTIOS Tarkin compiled-DTB USB audit",
         f"DTB: {args.dtb.name}",
@@ -117,12 +139,19 @@ def main() -> int:
     ]
     for path, state, compat in usb_phys:
         lines.append(f"USB_PHY {state}: {path} [{compat}]")
+    lines += [
+        f"CM1406_PORT3_LIVE_TREE_MATCH={ 'YES' if port3_match else 'NO' }",
+        f"CM1406_XHCI3_PHYS_CELLS={phys_cells}",
+        f"CM1406_EXPECTED_PHYS_CELLS={expected_phys}",
+    ]
     if not controllers:
         verdict = "INVALID_DTB_NO_MT8189_USB_CONTROLLER_NODES"
     elif not enabled_controllers:
         verdict = "NOT_READY_ALL_USB_CONTROLLERS_DISABLED"
     elif not enabled_phys:
         verdict = "NOT_READY_ALL_USB_PHY_PARENTS_DISABLED"
+    elif port3_match:
+        verdict = "CM1406_PORT3_DTB_MATCHES_LIVE_TREE_RUNTIME_TEST_REQUIRED"
     else:
         verdict = "REQUIRES_BOARD_PORT_MAPPING_AND_HARDWARE_VALIDATION"
     lines += [
