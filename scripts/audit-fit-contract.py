@@ -97,11 +97,12 @@ def audit(data: object) -> dict:
     if not matched:
         findings.append("No FIT configuration matches the supplied Depthcharge compatible priority.")
 
-    # This audit deliberately does not infer a bootable result from metadata alone.
+    # A successful metadata match is still explicitly not a bootability result.
+    metadata_blocked = bool(findings)
     findings.append("FIT metadata audit alone cannot prove external-boot acceptance or hardware boot.")
     return {
         "format": "presidentos-phase8-fit-audit-v1",
-        "status": "BLOCKED" if findings else "METADATA_MATCHED_NOT_BOOTABLE",
+        "status": "BLOCKED" if metadata_blocked else "METADATA_MATCHED_NOT_BOOTABLE",
         "bootable": False,
         "deployable": False,
         "firmware_modified": False,
