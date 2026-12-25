@@ -28,11 +28,27 @@ Relevant upstream source:
 - [FIT API](https://github.com/coreboot/depthcharge/blob/cc52bfc85e7ec076e70e5a9e07bffecb4a1d28b6/src/boot/fit.h)
 - [Depthcharge main entry](https://github.com/coreboot/depthcharge/blob/cc52bfc85e7ec076e70e5a9e07bffecb4a1d28b6/src/vboot/main.c)
 
+## Update — CM1406 runtime identifiers confirmed
+
+A read-only observation from this unit recorded:
+
+- board-id: `00 00 00 03` (integer `3`)
+- sku-id: `00 00 10 05` (integer `4101`)
+
+The compatible candidate priority derived from the inspected Depthcharge selector is therefore:
+
+1. `google,tarkin-rev3-sku4101`
+2. `google,tarkin-rev3`
+3. `google,tarkin-sku4101`
+4. `google,tarkin`
+
+The project helper and unit test cover the candidate-string generation. This closes the missing-ID observation for this particular device, but **does not** establish which compatible strings are present in its active firmware FIT, what its default configuration is, or whether external USB boot is accepted.
+
 ## Tarkin-specific findings and limits
 
 - Upstream `configs/config.tarkin` is a short configuration fragment enabling the TPS6699X EC, MKBP keymatrix V3.0 and a BOE panel option. It does **not** define a complete FIT boot contract, a FIT load address, or a Tarkin compatible string.
 - Upstream `configs/config.skywalker` is also a short hardware-option fragment (MKBP keymatrix V1.0 and TPS6699X EC settings). It does **not** itself establish the FIT contract.
-- The base compatible `google,tarkin` follows from coreboot's `MAINBOARD_PART_NUMBER` and Depthcharge's naming algorithm. The actual revision/SKU suffix depends on runtime IDs that have not yet been read from the exact Chromebook.
+- The base compatible `google,tarkin` follows from coreboot's `MAINBOARD_PART_NUMBER` and Depthcharge's naming algorithm. The runtime IDs have since been observed on this CM1406: board-id 3 and sku-id 4101. The corresponding preferred candidates are `google,tarkin-rev3-sku4101`, `google,tarkin-rev3`, `google,tarkin-sku4101`, then `google,tarkin`; the active firmware FIT still needs inspection.
 - The inspected Depthcharge source search did not establish any Tarkin-specific extra `fit_add_compat()` registration.
 - The exact FIT `/configurations/default`, compatible strings present in the firmware-expected FIT, kernel/FDT/ramdisk nodes, and memory/load constraints remain unknown.
 - The existence of generic FIT parsing code is not proof that the currently active firmware on this specific Chromebook accepts a third-party FIT or an external USB boot path.
@@ -49,7 +65,7 @@ All CI outputs are build artifacts. The candidate manifest intentionally says `b
 
 ## Remaining technical blockers
 
-1. **Runtime board IDs:** read the actual board ID and SKU ID for this variant using a safe read-only method to determine whether FIT entries need `-revN` and/or `-skuN` suffixes.
+1. **Runtime board IDs — observed:** this CM1406 reports board-id `3` and sku-id `4101` from the live Coreboot device tree. This narrows the candidate compatible priority to `google,tarkin-rev3-sku4101`, `google,tarkin-rev3`, `google,tarkin-sku4101`, and `google,tarkin`. These are selection candidates only; they do not prove the active firmware FIT contains a matching configuration.
 2. **FIT contract:** establish the exact compatible strings, default configuration, kernel/FDT/ramdisk nodes and memory/load constraints from the actual platform build and firmware handoff. Do not guess these values.
 3. **Firmware acceptance:** no read-only inventory has established which firmware path and external-boot policy are active on the exact unit.
 4. **Kernel command line:** the final command line and handoff contract are unresolved. The initramfs can default to `root=auto-usb`, but no verified firmware-to-kernel path currently supplies or validates the complete boot configuration.
