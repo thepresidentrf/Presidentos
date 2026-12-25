@@ -89,3 +89,37 @@ Artifacts:
 4. **Whole USB disk image — INTENTIONALLY GATED.** No partition layout or firmware boot partition format can be selected until gates 1–3 define the real handoff. The current ext4 file is only a Linux root partition. A whole-disk image made now would be speculative and must not be presented as bootable.
 
 **Decision remains NOT READY / NOT BOOTABLE.** No artifact from workflow #320 should be raw-written to a USB stick as a boot image. The Chromebook's internal storage and firmware remain untouched.
+
+## Updated evidence — 2026-12-25
+
+Latest successful integrated build observed for this branch:
+
+- Workflow run #349: https://github.com/thepresidentrf/Presidentos/actions/runs/51448376812
+- Source commit: `c3bc37c74cbff0ee18415668c594d30b1388cf8e`
+- All six jobs completed successfully: Tarkin kernel/DTB, repository checks, minimal rootfs, XFCE rootfs, initramfs, and host-side candidate assembly.
+- A later duplicate push run #350 (ID `51617360935`) was cancelled before checkout; it did not supersede the successful run #349.
+
+### Tarkin USB port-3 DTB audit
+
+The kernel job's audit of the compiled DTB reports:
+
+- Six USB controller nodes found; exactly one enabled.
+- One USB PHY parent enabled: `/soc/t-phy@11b00000`.
+- `CM1406_PORT3_LIVE_TREE_MATCH=YES`.
+- Compiled XHCI PHY cells `[43, 3, 44, 4]` exactly match the expected live-tree values.
+- Verdict: `CM1406_PORT3_DTB_MATCHES_LIVE_TREE_RUNTIME_TEST_REQUIRED`.
+
+This is a meaningful static device-tree match for the observed CM1406 port-3 path. It is not proof of Linux runtime enumeration, VBUS/power behavior, interrupts, Type-C routing, or successful USB boot.
+
+### Latest read-only SanDisk observation
+
+On the CM1406 under ChromeOS, the SanDisk Cruzer was reconnected and observed as USB ID `0781:5530`, block device `/dev/sdb`, capacity 14.9 GiB, USB transport, and `RM=1` / sysfs `removable=1`. The supplied `lsblk -f` and `/proc/partitions` output showed no child partition such as `/dev/sdb1`; ChromeOS displayed the whole device mounted at `/media/removable/UNTITLED`. The filesystem/partition layout is therefore still not established. This confirms ChromeOS sees the stick as removable, but does not test the PRESIDENTOS kernel.
+
+### Current gate status
+
+- **Initramfs source logic:** present and covered by static unit checks; actual device discovery and switch-root have not been exercised on the Chromebook.
+- **USB removable-device prerequisite:** confirmed for this SanDisk under ChromeOS (`removable=1`).
+- **Compiled Tarkin port-3 DTB:** exact static live-tree match; runtime test still required.
+- **FIT/Depthcharge, firmware acceptance, command line, and whole-disk layout:** unresolved.
+- **Overall decision:** remains **NOT READY / NOT BOOTABLE / NOT DEPLOYABLE**. Do not write the candidate or the standalone ext4 root-partition artifact to the USB stick as a boot image.
+
