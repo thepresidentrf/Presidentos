@@ -105,7 +105,7 @@ The repository was re-audited against the actual boot scripts and current build 
 | Link | Audit result | Evidence / remaining condition |
 |---|---|---|
 | Chromebook firmware → external boot | **Unverified** | The current device's accepted external-boot route and policy are not established by repository sources. |
-| Firmware → Depthcharge FIT selection | **Source algorithm understood; target contract missing** | Depthcharge matches board/revision/SKU compatibles and requires a kernel plus FDT. Runtime Tarkin IDs and the expected FIT configuration/default are unknown. |
+| Firmware → Depthcharge FIT selection | **Source algorithm understood; runtime IDs observed; target contract missing** | This CM1406 reports board-id 3 / SKU 4101, so candidate compatibles are known. The active firmware FIT contents, default configuration, kernel/FDT/ramdisk references, and acceptance policy remain unverified. |
 | Depthcharge → Linux kernel | **Compile-only** | CI builds a Depthcharge ARM64 ELF for compile validation, not a firmware payload or a tested handoff. |
 | Kernel → Tarkin DTB | **Built; board peripherals incomplete** | The DTB target compiles, but the submitted Tarkin board baseline explicitly omits Chromebook USB-controller enablement. |
 | Kernel → USB mass storage | **Not established** | Built-in xHCI/storage Kconfig symbols are present, but the board DTS does not yet describe a proven USB controller/PHY/port path for CM1406. |
