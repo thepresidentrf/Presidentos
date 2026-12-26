@@ -1,23 +1,18 @@
 #!/bin/busybox sh
-# PRESIDENTOS early userspace.
+# PRESIDENTIOS early userspace.
 # Automatic discovery is restricted to partitions on devices marked removable
 # by the kernel. Explicit root= device paths are rejected to prevent selecting
 # the Chromebook's internal eMMC through an unverified kernel command line.
 PATH=/bin
 export PATH
-
 fail() {
-  echo "PRESIDENTOS initramfs: $*" >/dev/console
+  echo "PRESIDENTIOS initramfs: $*" >/dev/console
   exec sh
 }
-
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || fail "cannot mount devtmpfs"
 mount -t proc proc /proc 2>/dev/null || fail "cannot mount proc"
 mount -t sysfs sysfs /sys 2>/dev/null || fail "cannot mount sysfs"
-
-ROOT_DEVICE=""
 ROOT_FSTYPE="ext4"
-
 for argument in $(cat /proc/cmdline); do
   case "$argument" in
     root=auto-usb|root=USB) ;;
@@ -26,39 +21,10 @@ for argument in $(cat /proc/cmdline); do
     rootfstype=*) fail "unsupported root filesystem type" ;;
   esac
 done
-
+. /lib/usb-root-discovery.sh || fail "USB root discovery helper is missing"
 mkdir -p /newroot
-
-attempt=0
-while [ "$attempt" -lt 60 ] && [ -z "$ROOT_DEVICE" ]; do
-  # Only inspect whole disks explicitly reported as removable by sysfs.
-  # This avoids accidentally selecting the Chromebook's internal eMMC.
-  for disk in /sys/block/*; do
-    [ -d "$disk" ] || continue
-    [ -r "$disk/removable" ] || continue
-    [ "$(cat "$disk/removable" 2>/dev/null)" = "1" ] || continue
-    for partition in "$disk"/*; do
-      [ -f "$partition/partition" ] || continue
-      part_name="${partition##*/}"
-      candidate="/dev/$part_name"
-      [ -b "$candidate" ] || continue
-      if mount -t "$ROOT_FSTYPE" -o ro "$candidate" /newroot 2>/dev/null; then
-        if [ -x /newroot/sbin/init ] && [ -f /newroot/etc/presidentos-release ]; then
-          ROOT_DEVICE="$candidate"
-          break
-        fi
-        umount /newroot 2>/dev/null || fail "cannot unmount non-PRESIDENTOS USB partition"
-      fi
-    done
-    [ -n "$ROOT_DEVICE" ] && break
-  done
-  [ -n "$ROOT_DEVICE" ] || {
-    sleep 1
-    attempt=$((attempt + 1))
-  }
-done
-[ -n "$ROOT_DEVICE" ] || fail "no removable USB partition containing PRESIDENTOS was found"
-
-mount -o remount,rw /newroot || fail "cannot remount PRESIDENTOS USB root filesystem read-write"
-echo "PRESIDENTOS root found on $ROOT_DEVICE" >/dev/console
+ROOT_DEVICE="$(presidentos_discover_usb_root /sys/block /dev /newroot 60 "$ROOT_FSTYPE")" ||
+  fail "no removable USB partition containing PRESIDENTIOS was found"
+mount -o remount,rw /newroot || fail "cannot remount PRESIDENTIOS USB root filesystem read-write"
+echo "PRESIDENTIOS root found on $ROOT_DEVICE" >/dev/console
 exec switch_root /newroot /sbin/init
