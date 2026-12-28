@@ -123,3 +123,27 @@ On the CM1406 under ChromeOS, the SanDisk Cruzer was reconnected and observed as
 - **FIT/Depthcharge, firmware acceptance, command line, and whole-disk layout:** unresolved.
 - **Overall decision:** remains **NOT READY / NOT BOOTABLE / NOT DEPLOYABLE**. Do not write the candidate or the standalone ext4 root-partition artifact to the USB stick as a boot image.
 
+
+
+## Latest validation — workflow #363 (2026-12-26)
+
+Workflow: https://github.com/thepresidentrf/Presidentos/actions/runs/51940484286  
+Commit: `cd3ac84264b56b079fad594e572ca9026570b49d`
+
+All six jobs completed successfully:
+
+- Repository and Python checks, including the new behavioral USB-root discovery tests.
+- MT8189 patch integration and Tarkin ARM64 kernel/DTB compilation.
+- Debian ARM64 minimal and XFCE root filesystems.
+- Standalone ARM64 initramfs build.
+- Host-side USB candidate assembly and verification.
+
+Published candidate artifact:
+- `presidentos-usb-candidate-not-bootable`
+- 555,436,021 bytes; artifact SHA-256: `fbf71720a23cb3673d0222a0d6e01cb2519ecf94076c23908e530670837158f5`.
+
+The initramfs root-discovery code is now a shared helper packaged at `/lib/usb-root-discovery.sh`. Host-side behavioral fixtures verify acceptance of a marked PRESIDENTOS partition on a removable disk, rejection of non-removable disks, rejection of a disk without a partition node, and rejection of a partition missing the PRESIDENTOS identity markers. These tests run against host fixtures; they do not mount or write the Chromebook's SanDisk and do not simulate the real Linux USB controller.
+
+The helper deliberately scans partition nodes only. The CM1406 SanDisk observation showed no child partition in the supplied `lsblk`/`/proc/partitions` output, so that observation does not demonstrate a layout that this initramfs can boot from. The final USB disk layout remains intentionally undecided.
+
+**Readiness decision remains NOT READY / NOT BOOTABLE / NOT DEPLOYABLE.** Workflow #363 validates source, builds and host-side tests only. It does not resolve the actual firmware FIT, external-boot acceptance, Depthcharge handoff, final kernel command line, or physical USB runtime behavior. Do not write the candidate archive or ext4 root-partition artifact to the SanDisk as a boot image.
