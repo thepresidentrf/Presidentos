@@ -7,15 +7,19 @@ configuration, modify firmware, or prove that an image is bootable.
 from __future__ import annotations
 
 import argparse
+import re
 
 
 def candidates(part: str, board_id: int, sku_id: int) -> list[str]:
-    if not part or any(ch.isspace() for ch in part):
-        raise ValueError("part must be a non-empty compatible-name component")
+    if not part or not re.fullmatch(r"[A-Za-z0-9_-]+", part):
+        raise ValueError("part must contain only letters, digits, '_' or '-'")
     if not 0 <= board_id <= 0xFFFF:
         raise ValueError("board-id must be between 0 and 65535")
     if not 0 <= sku_id <= 0xFFFF:
         raise ValueError("sku-id must be between 0 and 65535")
+
+    # Match Depthcharge's fit_add_default_compats() normalization.
+    part = part.replace("_", "-").lower()
     return [
         f"google,{part}-rev{board_id}-sku{sku_id}",
         f"google,{part}-rev{board_id}",
