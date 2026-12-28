@@ -27,6 +27,21 @@ class TarkinFitMatchTests(unittest.TestCase):
         self.assertIn("4. google,tarkin", lines)
         self.assertIn("candidates only", result.stdout)
 
+    def test_normalizes_part_like_depthcharge(self):
+        result = self.run_report(
+            "--part", "TaRk_In", "--board-id", "3", "--sku-id", "4101"
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("1. google,ta-rk-in-rev3-sku4101", result.stdout)
+        self.assertIn("4. google,ta-rk-in", result.stdout)
+
+    def test_rejects_invalid_part_characters(self):
+        result = self.run_report(
+            "--part", "tarkin/rev3", "--board-id", "3", "--sku-id", "4101"
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("part must contain only letters", result.stderr)
+
     def test_rejects_out_of_range_board_id(self):
         result = self.run_report("--board-id", "65536", "--sku-id", "4101")
         self.assertNotEqual(result.returncode, 0)
