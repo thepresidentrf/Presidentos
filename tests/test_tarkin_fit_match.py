@@ -32,8 +32,8 @@ class TarkinFitMatchTests(unittest.TestCase):
             "--part", "TaRk_In", "--board-id", "3", "--sku-id", "4101"
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("1. google,ta-rk-in-rev3-sku4101", result.stdout)
-        self.assertIn("4. google,ta-rk-in", result.stdout)
+        self.assertIn("1. google,tark-in-rev3-sku4101", result.stdout)
+        self.assertIn("4. google,tark-in", result.stdout)
 
     def test_rejects_invalid_part_characters(self):
         result = self.run_report(
