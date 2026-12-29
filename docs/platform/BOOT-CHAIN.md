@@ -202,3 +202,37 @@ Pinned source links:
 **Still unresolved:** actual runtime board ID/SKU; actual firmware FIT contents and default configuration; whether this Chromebook's active firmware accepts the candidate format or external USB boot; exact firmware-to-kernel command line; and hardware validation of the Tarkin USB host-controller/PHY/port path.
 
 This narrows the source-level investigation but does not change the release decision: no bootable USB disk image is justified yet. No firmware or Chromebook internal storage was changed.
+
+
+## Read-only CM1406 firmware metadata and pinned FIT parser audit — 2026-12-29
+
+A further read-only observation from the target's live device tree records:
+
+- `/firmware/coreboot/compatible`: `coreboot`.
+- `/firmware/chromeos/compatible`: `chromeos-firmware`.
+- `/firmware/chromeos/firmware-type`: `developer`.
+- `fw-config` bytes: `00 00 00 00 96 00 01 02` (raw value only; no authoritative schema was used to decode it).
+- The previously observed board-id 3 and SKU 4101 are reproduced by this observation.
+
+These are runtime device-tree metadata. In particular, `firmware-type=developer` does not by itself prove that this firmware accepts a third-party FIT or that an external USB boot path is enabled. The live device tree does not expose the active firmware FIT's configuration table.
+
+### Additional details confirmed in the exact pinned Depthcharge FIT parser
+
+The parser at pinned commit `092fd201fa49e5e1dd52afd9b58c574889ef77b1` was read directly:
+
+- FIT image nodes are consumed through their `data` and `compression` properties. The parser recognizes `none`, `lzma`, and `lz4` for ordinary image decompression; unsupported compression values are rejected when decompression is attempted.
+- Configuration nodes are associated through `kernel`, `fdt`, optional `ramdisk`, and optional `compatible` properties. Both kernel and FDT references are mandatory for a boot candidate.
+- If a configuration has no `compatible` property, the legacy fallback reads it from the FDT itself. That fallback rejects a compressed FDT and rejects overlays when no configuration-level compatible is supplied.
+- A referenced ramdisk must use `compression = "none"`; this code path explicitly rejects compressed ramdisks.
+- A compatible-ranked configuration wins over the default. The named default is used only when there is no compatible-ranked candidate; without either, loading fails.
+- The ARM64 handoff reads the Linux Image header, uses `text_offset` and `image_size`, chooses a 2 MiB-aligned available memory slot after subtracting reserved ranges and the configured low-memory exclusion region, then relocates/decompresses the kernel. A guessed FIT `load` address is not a substitute for this algorithm.
+
+Pinned source files:
+- [FIT parser](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/boot/fit.c)
+- [ARM64 placement and handoff](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/arch/arm/boot64.c)
+- [Skywalker baseboard configuration](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/configs/config.baseboard.skywalker)
+- [Tarkin configuration fragment](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/configs/config.tarkin)
+
+### Consequence for PRESIDENTOS
+
+This audit is sufficient to specify several parser-level structural requirements for a future FIT fixture, but not to define a deployable FIT. The active firmware's accepted boot source, trusted FIT/signature policy, exact configuration/default contract, and real-device kernel handoff remain unverified. No FIT image or USB disk image is being labelled bootable on the basis of this source audit.
