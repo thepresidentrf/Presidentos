@@ -236,3 +236,23 @@ Pinned source files:
 ### Consequence for PRESIDENTOS
 
 This audit is sufficient to specify several parser-level structural requirements for a future FIT fixture, but not to define a deployable FIT. The active firmware's accepted boot source, trusted FIT/signature policy, exact configuration/default contract, and real-device kernel handoff remain unverified. No FIT image or USB disk image is being labelled bootable on the basis of this source audit.
+
+
+## Depthcharge USB boot-path source audit — 2026-12-29
+
+The pinned Skywalker Depthcharge source contains a concrete USB mass-storage path in addition to the FIT parser:
+
+- `src/board/skywalker/board.c` defines `USB_PORT3_BASE_ADDRESS=0x11260000` and `board_setup()` calls `setup_usb_host(USB_PORT3_BASE_ADDRESS)`. This registers an xHCI host controller for port 3. Port 0 is added only when `CONFIG(BOARD_USE_USB_PORT0)` is enabled.
+- The board's USB initialization callback asserts the GPIO named `XHCI init done` to notify the EC to enable USB VBUS, then waits 500 ms. This is board-specific power sequencing, not merely a generic xHCI Kconfig selection.
+- `src/drivers/storage/usb.c` connects libpayload USB mass-storage devices to Depthcharge's removable block-device list. Its read path uses USB MSC block reads and its registration function adds a removable storage controller.
+- Coreboot libpayload's pinned `drivers/usb/Kconfig` defines `USB_MSC` as USB mass-storage support, defaulting to enabled when USB is enabled unless overridden.
+- The PRESIDENTOS libpayload defconfig's `CONFIG_LP_STORAGE=n` disables the generic libpayload storage-device option (e.g. ATA/NVMe support); it must not be interpreted on its own as proof that USB MSC is disabled. The actual resolved `.config` and linked symbols still need checking in the Phase 3/4 artifact.
+
+Pinned source references:
+- [Skywalker board USB setup](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/board/skywalker/board.c)
+- [Depthcharge USB block-device bridge](https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/drivers/storage/usb.c)
+- [Coreboot libpayload USB Kconfig](https://github.com/coreboot/coreboot/blob/42bf1935ff55dd10da1d54091489e923b07c971c/payloads/libpayload/drivers/usb/Kconfig)
+
+### Consequence
+
+This establishes that the pinned upstream Skywalker/Tarkin Depthcharge source is designed to initialize xHCI port 3 and expose USB mass-storage devices to its removable block-device layer. It is a much stronger source-level match to the observed CM1406 port-3 path than a generic USB Kconfig setting. It does **not** prove the installed Chromebook firmware enables USB boot, accepts a third-party FIT, or that the exact compiled PRESIDENTIOS Depthcharge artifact contains all required USB MSC code and board sequencing. The latter must be checked in the generated Phase 3/4 configuration and link map before any FIT packaging claim.
