@@ -168,3 +168,32 @@ as `static_fw_config.generated.h`.
 This is a source-derived Tarkin/Skywalker FW_CONFIG header, not a firmware
 image. The workflow remains compile-validation only. No Chromebook firmware
 is generated, flashed, or tested by this change.
+
+
+## USB mass-storage verification gate — 2026-12-31
+
+The pinned Coreboot libpayload Kconfig was inspected directly. With
+`CONFIG_LP_USB=y`, `CONFIG_USB_MSC` defaults to enabled unless explicitly
+overridden. PRESIDENTOS now requires the resolved setting
+`CONFIG_LP_USB_MSC=y` in both the Phase 3 build and the Phase 4 preflight;
+the build no longer relies on an implicit default for USB mass storage.
+
+Phase 4 also preserves the resolved libpayload configuration in its output
+and checks the final AArch64 Depthcharge ELF for the defined symbols
+`usbdisk_create` (Depthcharge's removable-block-device bridge) and
+`usb_msc_force_init` (libpayload's USB Mass Storage Class driver). This
+moves the check beyond Kconfig intent and verifies that the USB MSC path is
+actually linked into the compile-validation ELF.
+
+Pinned upstream evidence:
+- Coreboot libpayload USB Kconfig:
+  https://github.com/coreboot/coreboot/blob/42bf1935ff55dd10da1d54091489e923b07c971c/payloads/libpayload/drivers/usb/Kconfig
+- Coreboot libpayload USB MSC implementation:
+  https://github.com/coreboot/coreboot/blob/42bf1935ff55dd10da1d54091489e923b07c971c/payloads/libpayload/drivers/usb/usbmsc.c
+- Depthcharge USB block-device bridge:
+  https://github.com/coreboot/depthcharge/blob/092fd201fa49e5e1dd52afd9b58c574889ef77b1/src/drivers/storage/usb.c
+
+This is a build-time verification improvement only. It does not validate
+USB enumeration on the Chromebook, the active firmware's external-boot
+policy, FIT acceptance, or the Linux kernel handoff. No USB disk image is
+made bootable by this check.
