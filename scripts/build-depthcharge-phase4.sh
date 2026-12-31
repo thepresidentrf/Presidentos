@@ -37,7 +37,10 @@ for setting in \
   "CONFIG_LP_VBOOT_TPM2_MODE=y" \
   "CONFIG_LP_TIMER_ARM64_ARCH=y" \
   "CONFIG_LP_SERIAL_CONSOLE=y" \
-  "CONFIG_LP_8250_SERIAL_CONSOLE=y"; do
+  "CONFIG_LP_8250_SERIAL_CONSOLE=y" \
+  "CONFIG_LP_USB=y" \
+  "CONFIG_LP_USB_XHCI=y" \
+  "CONFIG_LP_USB_MSC=y"; do
   grep -Fxq "$setting" "$LIBPAYLOAD_DIR/libpayload.config" || fail "Phase 3 libpayload is missing required Depthcharge dependency: $setting"
 done
 
@@ -197,6 +200,14 @@ if ! aarch64-linux-gnu-readelf -h "$BINARY" | grep -Eq 'Machine:.*AArch64'; then
   fail "Depthcharge output is not an AArch64 ELF."
 fi
 
+# Preserve the resolved libpayload configuration and verify that the final
+# AArch64 ELF actually contains the USB mass-storage bridge and MSC driver.
+cp "$LIBPAYLOAD_DIR/libpayload.config" "$OUTPUT_DIR/libpayload-resolved.config"
+for symbol in usbdisk_create usb_msc_force_init; do
+  if ! aarch64-linux-gnu-nm --defined-only "$BINARY" | grep -Eq "[[:space:]]${symbol}$"; then
+    fail "Depthcharge ELF is missing required USB mass-storage symbol: ${symbol}"
+  fi
+done
 cp "$BINARY" "$OUTPUT_DIR/depthcharge-compile-validation.elf"
 cp "$BUILD_DIR/.config" "$OUTPUT_DIR/depthcharge-tarkin.resolved.config"
 cp "$DEPTHCHARGE_ROOT/src/base/static_fw_config.h" "$OUTPUT_DIR/static_fw_config.generated.h"
