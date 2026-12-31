@@ -63,6 +63,7 @@ for setting in \
   "CONFIG_LP_USB=y" \
   "CONFIG_LP_USB_EHCI=y" \
   "CONFIG_LP_USB_XHCI=y" \
+  "CONFIG_LP_USB_MSC=y" \
   "CONFIG_LP_ARM64_A53_ERRATUM_843419=y" \
   "# CONFIG_LP_STORAGE is not set"; do
   if ! grep -Fxq "$setting" "$generated"; then
