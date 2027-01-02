@@ -1,0 +1,55 @@
+name: PRESIDENTOS Phase 8 FIT contract audit
+
+on:
+  push:
+    branches:
+      - phase8-fit-contract-audit
+    paths:
+      - "scripts/audit-fit-contract.py"
+      - "tests/test_audit_fit_contract.py"
+      - "docs/boot/PHASE8-FIT-CONTRACT.md"
+      - ".github/workflows/phase8-fit-audit.yml"
+  pull_request:
+    paths:
+      - "scripts/audit-fit-contract.py"
+      - "tests/test_audit_fit_contract.py"
+      - "docs/boot/PHASE8-FIT-CONTRACT.md"
+      - ".github/workflows/phase8-fit-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Run fail-closed FIT metadata tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python3 -m py_compile scripts/audit-fit-contract.py tests/test_audit_fit_contract.py
+      - name: Run FIT contract unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Confirm no deployable output is generated
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("fit_audit", "scripts/audit-fit-contract.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          evidence = {
+              "format": module.FORMAT,
+              "firmware": {"exact_target_build_verified": False},
+              "board": {},
+              "fit": {},
+              "configurations": [],
+              "images": {},
+          }
+          report = module.audit(evidence)
+          assert report["status"] == "BLOCKED"
+          assert report["bootable"] is False
+          assert report["deployable"] is False
+          print("Fail-closed audit confirmed: BLOCKED, not bootable, not deployable.")
+          PY
